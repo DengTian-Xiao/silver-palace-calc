@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="《白银之城》v1.0.0.41 后法索时代：主角侦探 × 灰姑娘全 Box 双队最优分配与底层数值拉表工具" />
+  <title>白银之城 · 精算台｜灰姑娘 × 主角侦探 Box 诊断与双队最优解</title>
+  <style>
+    /* =========================================================================
+       THEME TOKENS — Warm Editorial Paper (Light) & Refined Slate Ink (Dark)
+       Zero external CDN dependencies: instant load offline & on GitHub Pages
+    ========================================================================= */
+    html[data-theme="light"] {
+      --sp-bg: #F6F3EC;
+      --sp-surface: #FFFFFF;
+      --sp-surface-soft: #FAF8F4;
+      --sp-border: #E5DFD3;
+      --sp-border-strong: #CFC6B6;
+      --sp-ink: #1D2731;
+      --sp-muted: #5C6873;
+      --sp-faint: #8A959E;
+      --sp-teal: #215E72;
+      --sp-teal-soft: #EBF4F7;
+      --sp-teal-ink: #FFFFFF;
+      --sp-copper: #B8632F;
+      --sp-copper-soft: #FCF2EB;
+      --sp-indigo: #4D468A;
+      --sp-indigo-soft: #F1F0FA;
+      --sp-green: #237455;
+      --sp-green-soft: #EAF6F0;
+      --sp-amber: #A66008;
+      --sp-amber-soft: #FDF5E6;
+      --sp-red: #B23A3A;
+      --sp-red-soft: #FCEEEE;
+      --sp-ice: #327A9E;
+      --sp-shadow: 0 10px 30px rgba(29, 39, 49, 0.055);
+      --sp-shadow-sm: 0 2px 8px rgba(29, 39, 49, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --sp-bg: #11151A;
+      --sp-surface: #181E25;
+      --sp-surface-soft: #1E262F;
+      --sp-border: #2A3440;
+      --sp-border-strong: #3D4B5C;
+      --sp-ink: #EDEAE3;
+      --sp-muted: #9AA6B2;
+      --sp-faint: #6D7A87;
+      --sp-teal: #58B0C9;
+      --sp-teal-soft: rgba(88, 176, 201, 0.14);
+      --sp-teal-ink: #0B1418;
+      --sp-copper: #E3955E;
+      --sp-copper-soft: rgba(227, 149, 94, 0.14);
+      --sp-indigo: #9D96E3;
+      --sp-indigo-soft: rgba(157, 150, 227, 0.14);
+      --sp-green: #4EBE90;
+      --sp-green-soft: rgba(78, 190, 144, 0.14);
+      --sp-amber: #E5A946;
+      --sp-amber-soft: rgba(229, 169, 70, 0.15);
+      --sp-red: #E07070;
+      --sp-red-soft: rgba(224, 112, 112, 0.15);
+      --sp-ice: #69BCE0;
+      --sp-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+      --sp-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--sp-bg);
+      color: var(--sp-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .serif { font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .num  { font-variant-numeric: tabular-nums; }
+
+    /* Layout Shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: color-mix(in srgb, var(--sp-bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--sp-border);
+    }
+    .topbar-inner {
+      max-width: 1140px; margin: 0 auto; padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      text-decoration: none; color: inherit;
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--sp-teal); color: var(--sp-teal-ink);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .brand-title { font-weight: 700; font-size: 14px; }
+    .brand-sub { font-size: 12px; color: var(--sp-muted); }
+
+    .nav-strip {
+      display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; max-width: 100%;
+    }
+    .nav-btn {
+      border: 1px solid transparent; background: transparent; color: var(--sp-muted);
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
+    }
+    .nav-btn:hover { color: var(--sp-ink); background: var(--sp-surface-soft); }
+    .nav-btn.active {
+      background: var(--sp-surface); color: var(--sp-teal);
+      border-color: var(--sp-border); font-weight: 600; box-shadow: var(--sp-shadow-sm);
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      border: 1px solid var(--sp-border); background: var(--sp-surface); color: var(--sp-ink);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s ease;
+    }
+    .icon-btn:hover { border-color: var(--sp-border-strong); }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 24px 18px 48px; }
+    .wizard-shell { max-width: 840px; margin: 0 auto; }
+
+    /* Step Transition (One-shot lightweight CSS only — 0% idle GPU) */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drawLine {
+      from { transform: scaleX(0); }
+      to   { transform: scaleX(1); }
+    }
+    .enter { animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .d1 { animation-delay: 0.06s; }
+    .d2 { animation-delay: 0.14s; }
+    .d3 { animation-delay: 0.22s; }
+    .d4 { animation-delay: 0.30s; }
+    .hairline-anim {
+      height: 1px; background: linear-gradient(90deg, transparent, var(--sp-border-strong), transparent);
+      transform-origin: center; animation: drawLine 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--sp-surface);
+      border: 1px solid var(--sp-border);
+      border-radius: 16px;
+      box-shadow: var(--sp-shadow);
+    }
+    .card-soft {
+      background: var(--sp-surface-soft);
+      border: 1px solid var(--sp-border);
+      border-radius: 12px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--sp-teal); color: var(--sp-teal-ink);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--sp-teal) 26%, transparent);
+    }
+    .btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--sp-surface); color: var(--sp-ink); border-color: var(--sp-border-strong);
+    }
+    .btn-secondary:hover { background: var(--sp-surface-soft); }
+    .btn-ghost { background: transparent; color: var(--sp-muted); padding: 8px 12px; font-size: 13px; }
+    .btn-ghost:hover { color: var(--sp-ink); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+    /* Prelude Hero */
+    .prelude-box {
+      padding: 48px 32px 40px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .prelude-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--sp-teal-soft); color: var(--sp-teal);
+      font-size: 12px; font-weight: 600; letter-spacing: 0.03em;
+    }
+    .prelude-title {
+      margin: 18px 0 12px; font-size: clamp(24px, 4vw, 34px);
+      font-weight: 700; line-height: 1.28; letter-spacing: -0.01em;
+    }
+    .prelude-desc {
+      max-width: 560px; margin: 0 auto 28px; color: var(--sp-muted); font-size: 14px;
+    }
+    .prelude-pillars {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      max-width: 660px; margin: 26px auto 0; text-align: left;
+    }
+    .pillar {
+      padding: 14px; border-radius: 12px;
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+    }
+    .pillar-num { font-size: 12px; font-weight: 700; color: var(--sp-teal); margin-bottom: 4px; }
+    .pillar-t { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .pillar-d { font-size: 12px; color: var(--sp-muted); line-height: 1.45; }
+
+    /* Stepper Rail */
+    .stepper {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .step-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      color: var(--sp-muted); border: 1px solid var(--sp-border); background: var(--sp-surface);
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .step-chip.active {
+      background: var(--sp-teal); color: var(--sp-teal-ink); border-color: var(--sp-teal); font-weight: 600;
+    }
+    .step-chip.done {
+      border-color: var(--sp-teal); color: var(--sp-teal); background: var(--sp-teal-soft);
+    }
+    .step-sep { width: 18px; height: 1px; background: var(--sp-border-strong); }
+
+    /* Character Avatars & Element Rings */
+    .av {
+      position: relative; flex-shrink: 0; display: inline-flex;
+      align-items: center; justify-content: center;
+      overflow: hidden; border-radius: 10px;
+      background: var(--sp-surface-soft);
+      border: 1.5px solid var(--sp-border-strong);
+      color: var(--sp-ink); font-weight: 700; line-height: 1;
+      vertical-align: middle; user-select: none;
+    }
+    .av img, .av canvas.av-cv {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center 20%; display: block;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .av-fb { font-size: 0.48em; opacity: 0.72; }
+    .av.loaded .av-fb { visibility: hidden; }
+    .av-xs { width: 22px; height: 22px; border-radius: 6px; font-size: 20px; border-width: 1.5px; }
+    .av-sm { width: 26px; height: 26px; border-radius: 7px; font-size: 22px; }
+    .av-md { width: 34px; height: 34px; border-radius: 9px; font-size: 24px; }
+    .av-lg { width: 48px; height: 48px; border-radius: 12px; font-size: 28px; border-width: 2px; }
+    .av-xl { width: 68px; height: 68px; border-radius: 18px; font-size: 32px; border-width: 2px; box-shadow: var(--sp-shadow-sm); }
+
+    .av.el-fire { border-color: color-mix(in srgb, var(--sp-copper) 75%, var(--sp-border)); background: var(--sp-copper-soft); }
+    .av.el-grav { border-color: color-mix(in srgb, var(--sp-indigo) 75%, var(--sp-border)); background: var(--sp-indigo-soft); }
+    .av.el-pure { border-color: color-mix(in srgb, var(--sp-teal) 75%, var(--sp-border)); background: var(--sp-teal-soft); }
+    .av.el-ice  { border-color: color-mix(in srgb, var(--sp-ice) 75%, var(--sp-border)); background: var(--sp-teal-soft); }
+    .av.el-rad  { border-color: color-mix(in srgb, var(--sp-amber) 75%, var(--sp-border)); background: var(--sp-amber-soft); }
+
+    /* Prelude Dual-DPS Hero Showcase */
+    .prelude-duo {
+      display: inline-flex; align-items: center; justify-content: center; gap: 18px;
+      margin: 18px auto 6px; padding: 12px 22px; border-radius: 18px;
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+    }
+    .prelude-char { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .prelude-char-name { font-size: 12px; font-weight: 700; color: var(--sp-ink); }
+    .prelude-x { font-size: 20px; font-weight: 700; color: var(--sp-faint); padding: 0 2px; }
+    .mc-switch {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 2px; border-radius: 7px;
+      background: var(--sp-surface); border: 1px solid var(--sp-border);
+    }
+    .mc-btn {
+      border: none; background: transparent; color: var(--sp-muted);
+      padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .mc-btn.active { background: var(--sp-indigo); color: #fff; }
+
+    /* Character Selector Cards */
+    .char-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
+    }
+    .char-card {
+      position: relative; padding: 11px 12px; border-radius: 13px;
+      border: 1.5px solid var(--sp-border); background: var(--sp-surface);
+      cursor: pointer; transition: all 0.16s ease; user-select: none;
+      display: flex; align-items: center; gap: 11px;
+    }
+    .char-card:hover { border-color: var(--sp-border-strong); transform: translateY(-1px); }
+    .char-card:not(.selected):not(.locked) .av img,
+    .char-card:not(.selected):not(.locked) .av canvas.av-cv { filter: grayscale(42%) saturate(75%); opacity: 0.78; }
+    .char-card:hover .av img,
+    .char-card:hover .av canvas.av-cv { filter: none; opacity: 1; }
+    .char-card.selected {
+      border-color: var(--sp-teal); background: var(--sp-teal-soft);
+    }
+    .char-card.locked {
+      border-color: var(--sp-border-strong); background: var(--sp-surface-soft); cursor: default;
+    }
+    .char-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .char-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .char-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .char-check {
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid var(--sp-border-strong); display: grid; place-items: center;
+      font-size: 11px; color: transparent; transition: all 0.15s ease;
+    }
+    .char-card.selected .char-check {
+      background: var(--sp-teal); border-color: var(--sp-teal); color: var(--sp-teal-ink);
+    }
+    .char-card.locked .char-check {
+      background: var(--sp-muted); border-color: var(--sp-muted); color: #fff;
+    }
+    .char-meta { font-size: 12px; color: var(--sp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tag {
+      display: inline-block; padding: 1px 7px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; line-height: 1.5;
+    }
+    .tag-teal   { background: var(--sp-teal-soft); color: var(--sp-teal); }
+    .tag-copper { background: var(--sp-copper-soft); color: var(--sp-copper); }
+    .tag-indigo { background: var(--sp-indigo-soft); color: var(--sp-indigo); }
+    .tag-green  { background: var(--sp-green-soft); color: var(--sp-green); }
+    .tag-amber  { background: var(--sp-amber-soft); color: var(--sp-amber); }
+    .tag-red    { background: var(--sp-red-soft); color: var(--sp-red); }
+    .tag-muted  { background: var(--sp-surface-soft); color: var(--sp-muted); border: 1px solid var(--sp-border); }
+
+    /* Segmented Controls (Psyche Picker) */
+    .psyche-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 16px; border-radius: 12px;
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+    }
+    .psyche-left { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 220px; }
+    .psyche-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 16px;
+      background: var(--sp-teal-soft); color: var(--sp-teal); border: 1.5px solid color-mix(in srgb, var(--sp-teal) 45%, var(--sp-border));
+    }
+    .seg-group {
+      display: inline-flex; background: var(--sp-surface); border: 1px solid var(--sp-border);
+      border-radius: 9px; padding: 3px; gap: 3px; flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--sp-muted);
+      padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--sp-ink); }
+    .seg-btn.active { background: var(--sp-teal); color: var(--sp-teal-ink); }
+
+    /* Result Hero */
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .team-card {
+      padding: 18px 20px; border-radius: 14px;
+      background: var(--sp-surface); border: 1px solid var(--sp-border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .team-card.fire { border-top: 3px solid var(--sp-copper); }
+    .team-card.grav { border-top: 3px solid var(--sp-indigo); }
+    .roster-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .roster-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 10px 4px 5px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+    }
+    .roster-pill.dps { background: var(--sp-teal-soft); border-color: var(--sp-teal); color: var(--sp-teal); }
+
+    /* Compact Team Avatar Strip for Tables & Cards */
+    .team-inline {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .av-strip {
+      display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+    }
+    .char-badge-row {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 4px;
+    }
+    .char-mini-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px 2px 3px; border-radius: 999px;
+      background: var(--sp-surface); border: 1px solid var(--sp-border);
+      font-size: 12px; font-weight: 600; color: var(--sp-ink);
+    }
+    .th-avatar { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Tables & Bars */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-weight: 600; font-size: 12px; color: var(--sp-muted);
+      padding: 10px 12px; background: var(--sp-surface-soft);
+      border-bottom: 1px solid var(--sp-border); white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px; border-bottom: 1px solid var(--sp-border); vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.clickable { cursor: pointer; transition: background 0.15s ease; }
+    tr.clickable:hover { background: var(--sp-surface-soft); }
+    tr.active-row { background: var(--sp-teal-soft); }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--sp-teal); }
+    .r { text-align: right; }
+
+    .stack-bar {
+      width: 100%; height: 12px; border-radius: 999px; overflow: hidden;
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+      display: flex;
+    }
+    .seg-fire { background: var(--sp-copper); height: 100%; }
+    .seg-grav { background: var(--sp-indigo); height: 100%; }
+    .seg-sub  { background: var(--sp-teal); height: 100%; }
+
+    .math-drawer {
+      background: var(--sp-surface-soft); border: 1px solid var(--sp-border);
+      border-radius: 12px; padding: 14px 16px; font-size: 12px;
+    }
+    .mult-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px;
+      margin: 10px 0;
+    }
+    .mult-cell {
+      padding: 8px; border-radius: 8px; background: var(--sp-surface);
+      border: 1px solid var(--sp-border); text-align: center;
+    }
+    .mult-k { font-size: 12px; color: var(--sp-muted); }
+    .mult-v { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    /* Toggle Switch */
+    .switch-label {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      font-size: 12px; color: var(--sp-muted); user-select: none;
+    }
+    .switch-label input { accent-color: var(--sp-teal); width: 15px; height: 15px; cursor: pointer; }
+
+    .hidden { display: none !important; }
+    .overflow-hidden { overflow: hidden; }
+    .section-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: 8px; margin-bottom: 14px;
+    }
+    .section-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .section-sub { font-size: 12px; color: var(--sp-muted); }
+
+    .footer {
+      max-width: 1140px; margin: 0 auto; padding: 18px 18px 36px;
+      border-top: 1px solid var(--sp-border);
+      font-size: 12px; color: var(--sp-muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .prelude-box { padding: 30px 18px 28px; }
+      .prelude-pillars { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 12px; }
+      .container { padding: 16px 12px 36px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="btn-home" title="回到开场序幕">
+        <div class="brand-mark serif">银</div>
+        <div class="brand-text">
+          <span class="brand-title">白银之城 · 精算台</span>
+          <span class="brand-sub">v1.0.0.41 后法索双队求解器</span>
+        </div>
+      </div>
+
+      <nav class="nav-strip" aria-label="主导航">
+        <button class="nav-btn active" data-view="wizard">我的 Box 诊断</button>
+        <button class="nav-btn" data-view="matrix">全 Box 排列总表</button>
+        <button class="nav-btn" data-view="lab">公式与单队拉表</button>
+        <button class="nav-btn" data-view="theorems">最优定理与养成</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="switch-label" title="开启后纳入客户端解包的 1.0 下半角色红蔷薇（以正式服实装为准）">
+          <input type="checkbox" id="global-redrose-toggle" />
+          <span>1.0下半前瞻</span>
+        </label>
+        <button class="icon-btn" id="btn-theme" type="button" title="切换暖白/深色模式">
+          <span id="theme-icon">☾</span><span id="theme-text">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: STEP-BY-STEP INTERACTIVE WIZARD                             -->
+    <!-- =================================================================== -->
+    <section id="view-wizard">
+      <!-- Stepper Rail (hidden on prelude) -->
+      <div id="stepper-rail" class="stepper hidden">
+        <button class="step-chip" data-step="1">01 勾选持有角色</button>
+        <span class="step-sep"></span>
+        <button class="step-chip" data-step="2">02 命座与练度</button>
+        <span class="step-sep"></span>
+        <button class="step-chip" data-step="3">03 专属最优双队</button>
+      </div>
+
+      <!-- STEP 0: PRELUDE ANIMATION -->
+      <div id="step-0" class="wizard-shell">
+        <div class="card prelude-box">
+          <div class="enter">
+            <span class="prelude-badge">SILVER PALACE · v1.0.0.41 客户端公式直算</span>
+          </div>
+          <div id="prelude-duo-root" class="enter d1"></div>
+          <h1 class="prelude-title serif enter d1" style="margin-top:12px;">
+            灰姑娘 × 主角侦探<br/>30 秒算出你账号的全局最优双队
+          </h1>
+          <p class="prelude-desc enter d2">
+            告别一刀切配队榜单。勾选你实际持有的角色与关键命座，系统会实时穷举所有<b>零重复用人、零装备撞车</b>的双队排列，告诉你为什么这样分兵最赚、以及避开哪些常见分兵大坑。
+          </p>
+          <div class="hairline-anim"></div>
+
+          <div style="margin-top:26px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px;" class="enter d3">
+            <button class="btn btn-primary" id="btn-start-wizard" type="button">开始我的 Box 诊断 →</button>
+            <button class="btn btn-secondary" id="btn-jump-matrix" type="button">直接看全 Box 排列总表</button>
+          </div>
+
+          <div style="margin-top:16px;" class="enter d3">
+            <label class="switch-label">
+              <input type="checkbox" id="prelude-redrose-toggle" />
+              <span>纳入 1.0 下半前瞻角色「红蔷薇」（基于客户端解包测算，默认关闭）</span>
+            </label>
+          </div>
+
+          <div class="prelude-pillars enter d4">
+            <div class="pillar">
+              <div class="pillar-num">STEP 01</div>
+              <div class="pillar-t">勾选持有角色</div>
+              <div class="pillar-d">点亮常驻 5★ 与已练 4★，支持一键套用典型平民 / 顶配 Box</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">STEP 02</div>
+              <div class="pillar-t">设定关键命座</div>
+              <div class="pillar-d">只问影响胜负的 5 个关键断点（如菲斯 2/5 命、梭闪 1/5 命）</div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-num">STEP 03</div>
+              <div class="pillar-t">透明算式验算</div>
+              <div class="pillar-d">给出你的第 1 名最优解、避坑反例分差，展开可查每步乘区乘法</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: SELECT OWNED ROSTER -->
+      <div id="step-1" class="wizard-shell hidden">
+        <div class="card enter" style="padding:24px;">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title serif">第 1 步｜勾选你账号里拥有且愿意上场的角色</h2>
+              <div class="section-sub">两位主 C 已默认锁定；下方点亮你的辅助与压制位（至少再选 6 位组成零重复双队）。</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span style="font-size:12px; color:var(--sp-muted);">快速预设：</span>
+              <button class="btn btn-secondary btn-sm preset-btn" data-preset="f2p">纯 0 金平民</button>
+              <button class="btn btn-secondary btn-sm preset-btn" data-preset="tinsley">有汀无库</button>
+              <button class="btn btn-secondary btn-sm preset-btn" data-preset="gratia">有库无汀</button>
+              <button class="btn btn-secondary btn-sm preset-btn" data-preset="full">1.0 上半全齐</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:18px; margin-top:16px;">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--sp-muted); margin-bottom:8px;">双队主 C（默认锁定，可切换雾宁 / 海基头像）</div>
+              <div class="char-grid" id="grid-dps"></div>
+            </div>
+
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--sp-muted); margin-bottom:8px;">可选 5★ 核心池（点击勾选你抽到的角色）</div>
+              <div class="char-grid" id="grid-5star"></div>
+            </div>
+
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--sp-muted); margin-bottom:8px;">免费 / 4★ 常用辅助池（未练的角色可取消勾选，例如取消「咯噔队长」）</div>
+              <div class="char-grid" id="grid-4star"></div>
+            </div>
+          </div>
+
+          <div id="step1-warn" class="hidden" style="margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--sp-red-soft); color:var(--sp-red); font-size:12px; font-weight:600;"></div>
+
+          <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--sp-border); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <button class="btn btn-ghost" id="btn-back-0" type="button">← 返回序幕</button>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span id="roster-count" class="num" style="font-size:12px; color:var(--sp-muted);"></span>
+              <button class="btn btn-primary" id="btn-to-step2" type="button">下一步：设置关键命座 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: KEY PSYCHE & INVESTMENT -->
+      <div id="step-2" class="wizard-shell hidden">
+        <div class="card enter" style="padding:24px;">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title serif">第 2 步｜设定真正影响分兵胜负的关键命座</h2>
+              <div class="section-sub">无关命座已自动隐藏；以下 1 项变动就可能触发「法菲交叉」或「库法比较优势」翻转。</div>
+            </div>
+          </div>
+
+          <div id="psyche-list" style="display:flex; flex-direction:column; gap:10px; margin-top:12px;"></div>
+
+          <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--sp-border); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <button class="btn btn-secondary" id="btn-back-1" type="button">← 重选角色</button>
+            <button class="btn btn-primary" id="btn-solve" type="button">实时计算我的最优双队 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: PERSONALIZED OPTIMAL SOLUTION -->
+      <div id="step-3" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+        <div id="result-root" class="enter"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: FULL BOX PERMUTATION MATRIX (ALL 5 BOXES)                   -->
+    <!-- =================================================================== -->
+    <section id="view-matrix" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card enter" style="padding:18px 20px;">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div>
+            <h2 class="section-title serif">全 Box 零重复双队排列组合总表</h2>
+            <div class="section-sub">按典型账号 Box 穷举所有合理与避坑组合；点击任意一行即可在下方展开逐乘区手算步骤。</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <label class="switch-label">
+              <input type="checkbox" id="mat-hide-noheal" />
+              <span>隐藏无奶短轴特化</span>
+            </label>
+            <select id="mat-sort" class="icon-btn">
+              <option value="total">按双队合计 ↓</option>
+              <option value="cind">按灰姑娘队 ↓</option>
+              <option value="det">按侦探队 ↓</option>
+              <option value="code">按方案编号</option>
+            </select>
+          </div>
+        </div>
+        <div id="mat-box-tabs" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        <div id="mat-box-note" class="card-soft" style="padding:10px 14px; margin-top:12px; font-size:12px; color:var(--sp-muted);"></div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>一队：灰姑娘 / 二队：主角侦探</th>
+                <th class="r">灰队(充/生)</th>
+                <th class="r">侦队(充/生)</th>
+                <th class="r">双队合计</th>
+                <th style="min-width:170px;">分值占比条</th>
+              </tr>
+            </thead>
+            <tbody id="mat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="mat-inspector" class="card" style="padding:18px 20px;"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: FORMULA SANDBOX & SINGLE-TEAM TABLES                        -->
+    <!-- =================================================================== -->
+    <section id="view-lab" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <!-- 4th-slot Live Calculator -->
+      <div class="card enter" style="padding:18px 20px;">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title serif">实时底层公式校验台｜侦探 4 号位（菲斯 vs 库拉蒂 vs 法索）</h2>
+            <div class="section-sub" id="lab-fixed-core">自由切换 Boss 重力槽、侦探练度与梭闪命座，实时跑完整双通道公式（直伤 + 暗星谐振）。</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <select id="lab-gauge" class="icon-btn">
+              <option value="2500">Boss 槽 2500（低槽）</option>
+              <option value="4000" selected>Boss 槽 4000（7层基准）</option>
+              <option value="6000">Boss 槽 6000（高槽）</option>
+            </select>
+            <select id="lab-build" class="icon-btn">
+              <option value="mid" selected>侦探 P2（52%暴 / 192.9%爆伤）</option>
+              <option value="max">侦探 P6（60.2%暴 / 209.2%爆伤）</option>
+              <option value="low">开荒缺暴（40%暴 / 165%爆伤）</option>
+            </select>
+            <select id="lab-susan" class="icon-btn">
+              <option value="5" selected>梭闪 P5（满拐）</option>
+              <option value="1">梭闪 P1（减抗档）</option>
+            </select>
+          </div>
+        </div>
+        <div id="lab-base-eq" class="math-drawer mono" style="margin-bottom:14px;"></div>
+        <div class="table-wrap">
+          <table class="num">
+            <thead>
+              <tr>
+                <th>4 号位与零冲突配装（固定：侦+汀[纯输]+梭闪）</th>
+                <th class="r">攻击 A</th>
+                <th class="r">效 L2</th>
+                <th class="r">加深 M3</th>
+                <th class="r">双暴 C</th>
+                <th class="r">直伤(÷B)</th>
+                <th class="r">暗星(÷B)</th>
+                <th class="r">合计(÷B)</th>
+                <th class="r">指数 / vs 法 P2</th>
+              </tr>
+            </thead>
+            <tbody id="lab-duel-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sortable Single-Team Master Tables -->
+      <div class="card" style="padding:18px 20px;">
+        <div class="section-head">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;" id="lab-subtabs">
+            <button class="btn btn-primary btn-sm" data-sub="det">侦探单队全表</button>
+            <button class="btn btn-secondary btn-sm" data-sub="cind">灰姑娘单队全表</button>
+            <button class="btn btn-secondary btn-sm" data-sub="sup">侦探单辅助拐力榜</button>
+          </div>
+          <input id="lab-search" type="text" placeholder="搜索角色或配装（如 菲斯、法索、库拉蒂）" class="icon-btn" style="min-width:220px; padding:6px 10px;" />
+        </div>
+        <div class="table-wrap">
+          <table class="num">
+            <thead id="lab-single-thead"></thead>
+            <tbody id="lab-single-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: 4 MATHEMATICAL THEOREMS & INVESTMENT GUIDE                  -->
+    <!-- =================================================================== -->
+    <section id="view-theorems" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="result-grid enter" id="theorems-cards"></div>
+
+      <div class="result-grid">
+        <div class="card" style="padding:18px 20px;">
+          <h3 class="section-title serif" style="margin-bottom:12px;">后法索时代：菲斯 vs 法索 实战 5 维拆解</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th><span class="th-avatar" id="th-feys-av">菲斯（重力盾奶）</span></th>
+                  <th><span class="th-avatar" id="th-firtho-av">法索（辐射纯奶）</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><b>1. 产釜循环</b></td><td><span style="color:var(--sp-green);font-weight:700;">胜</span>：TA+Q+E长A = <b>101.5 釜</b>借 1 还 1 闭环</td><td>砍 1s 秒充后 Q+长E 仅 51~71 釜；胜在 0-TA 启动</td></tr>
+                <tr><td><b>2. 拐力上限</b></td><td><span style="color:var(--sp-green);font-weight:700;">胜</span>：重力神父 +19.2% 暴伤 0 门槛 + P2/P5</td><td>锁 12% 攻，P2 谐暴对侦仅 +0.85%；通行卡 140% 充</td></tr>
+                <tr><td><b>3. 充能补晕</b></td><td>队充 +40.5%；Q 0 晕眩，靠 TA 补回能与 762 晕</td><td><span style="color:var(--sp-teal);font-weight:700;">小胜</span>：队充 +46.6%；长 E 13.65 分能 + 786 晕</td></tr>
+                <tr><td><b>4. 保80%血</b></td><td><span style="color:var(--sp-green);font-weight:700;">完胜</span>：50s 护盾防打断 + P1 持续回血稳保黑索金</td><td>长 E 自烧血 1.6s 且无霸体盾，高压易掉 80% 血线</td></tr>
+                <tr><td><b>5. 灰姑娘队</b></td><td>无法给火系触发神父，常规盾装仅 <b>169.4</b></td><td><span style="color:var(--sp-green);font-weight:700;">完胜</span>：全队通用【通行】飙至 <b>175.2</b>（仅差库 -2.68%）</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px;">
+          <h3 class="section-title serif" style="margin-bottom:12px;">省体力养成红绿灯</h3>
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;" id="growth-guide-list">
+            <div class="card-soft" style="padding:12px 14px;">
+              <span class="tag tag-green">极低投入</span>
+              <div class="char-badge-row" data-badges="susan,gucia,cynthia,cordelia"></div>
+              <div style="margin-top:4px;"><b>梭闪 / 古科 / 馨西亚 / 考狄莱</b>：核心拐力全是 Lv.1 常量。梭闪刚需 <b>1 命减抗</b> + 凑 1200 攻吃满《少年的烦恼》；考狄莱建议卡 1 技防污染。</div>
+            </div>
+            <div class="card-soft" style="padding:12px 14px;">
+              <span class="tag tag-amber">中等投入</span>
+              <div class="char-badge-row" data-badges="feys,firtho,gratia"></div>
+              <div style="margin-top:4px;"><b>菲斯 / 法索 / 库拉蒂</b>：只升战技 E 保盾/奶量。菲斯 1 命解锁奶、2 命超法索、5 命超 0 命库拉蒂；法索穿【通行】刚需 <b>≥140%</b> 绝技充能。</div>
+            </div>
+            <div class="card-soft" style="padding:12px 14px;">
+              <span class="tag tag-red">高投入门槛</span>
+              <div class="char-badge-row" data-badges="tinsley"></div>
+              <div style="margin-top:4px;"><b>汀思黎</b>：本体 0% 拐力，必须 A/Q/E 全拉 8–10 级 + 满级破势与武器；入侦探队独穿<b>【变虫记】</b>零冲突再白嫖 +12% 攻。</div>
+            </div>
+            <div class="card-soft" style="padding:12px 14px;">
+              <span class="tag tag-indigo">主 C 避坑</span>
+              <div class="char-badge-row" data-badges="detective,cinderella"></div>
+              <div style="margin-top:4px;"><b>主角侦探</b>：12-24 更新后优先刷<b>【最后一叶】</b>（比莫戈街强 +7.70%；勿塞梭闪，80% 覆盖反亏 -1.03%），副词条死磕暴击率跨过 50% 门槛。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div>
+      非官方玩家自制开源计算工具（代码部分 MIT）· 角色名称、头像素材及相关知识产权归属 © HappyElements / 乐元素，仅作非商业攻略展示；参数口径参考社区资料站 sp.csxylic.com (v1.0.0.41)。
+    </div>
+    <div>
+      未实测边界：1 命菲斯持续回血在火队能否触发【通行的代价】待实测；前瞻角色数据以正式服实装为准。
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT v1.0.0.41 DUAL-CHANNEL FORMULA ENGINE
+    // =========================================================================
+    const DET_B_ATK = 535.0 + 551.25; // 1086.25
+    const DET_FLAT_EQ = (324.0 + 325.5) / DET_B_ATK; // 0.59792865
+    const DET_A0_P2 = 1.0 + (0.16 + 0.08 + 0.30 + 0.14 + 0.204 + 0.12 + 0.24) + DET_FLAT_EQ; // 2.84192865
+    const DET_A0_P6 = DET_A0_P2 + 0.15;
+
+    function detCalc(opts) {
+      const {
+        atk_add = 0, grav_l2 = 0, skill_l2 = 0, l3_add = 0,
+        cr_add = 0, cd_add = 0, grav_shred = 0, def_ign = 0,
+        res_cr_add = 0, res_cd_add = 0, mate_grav_pts = 0,
+        has_stunner = false, cr0 = 0.520, cd0 = 1.929, A0 = DET_A0_P2,
+        p6_det = false, boss_gauge = 4000.0, boss_res_res = 0.50
+      } = opts || {};
+
+      const A = A0 + atk_add;
+      const cr = Math.min(1.0, cr0 + cr_add);
+      const cd = cd0 + cd_add;
+      const set_cr = cr > 0.50 ? 0.12 : 0.0;
+      const C = 1.0 + cr * cd;
+      const M_def = 1000.0 / (1000.0 + 1300.0 * (1.0 - def_ign));
+      const M_res = Math.max(0.0, 1.0 - 0.10 + grav_shred);
+      const M3 = 1.0 + l3_add;
+
+      const D2_base = 1.98 + set_cr + grav_l2;
+      const D2_hE   = D2_base + 0.15 + 0.58 + skill_l2;
+      const D2_tapE = D2_base + 0.15 + skill_l2;
+      const hE_final = p6_det ? 1.50 : 1.00;
+
+      const m_hE = 7.7586, m_tapE = 6.1308, m_Q = 9.7703, m_oth = 8.3279;
+      const m_exec = has_stunner ? (6.8420 * 1.50) : (6.8420 * 0.45 * 1.20);
+      const S_mult_l2 = m_hE * D2_hE * hE_final + m_tapE * D2_tapE + m_Q * D2_base + m_oth * D2_base + m_exec * D2_base;
+      const M_raw_sum = m_hE * hE_final + m_tapE + m_Q + m_oth + m_exec;
+      const D2_eff = S_mult_l2 / M_raw_sum;
+
+      const direct_raw = A * M_def * M_res * M3 * C * S_mult_l2;
+
+      const det_pts = 7500.0;
+      const tot_pts = det_pts + mate_grav_pts;
+      const w_det = det_pts / tot_pts;
+      const w_mate = mate_grav_pts / tot_pts;
+      const A_w = w_det * A + w_mate * (A0 * 0.52 + atk_add * 0.55);
+      const L2_w = w_det * D2_base + w_mate * (1.40 + grav_l2);
+      const res_crit = 1.0 + Math.min(1.0, 0.05 + res_cr_add) * (0.50 + res_cd_add);
+      const M_res_r = 1.0 - boss_res_res / 2.0;
+      const n_procs = tot_pts / boss_gauge;
+      const dark_star_raw = n_procs * 4.6816 * A_w * L2_w * M3 * M_res * M_res_r * res_crit;
+
+      const total_raw = direct_raw + dark_star_raw;
+      return {
+        A, D2_base, D2_eff, M3, C, M_def, M_res, S_mult_l2,
+        direct_raw, dark_star_raw, total_raw,
+        ds_share: dark_star_raw / total_raw * 100,
+        n_procs, A_w, L2_w, res_crit
+      };
+    }
+
+    const SOLO_NOSTUN = detCalc({ has_stunner: false });
+    const SOLO_STUN   = detCalc({ has_stunner: true });
+
+    const CIND_A0 = 2.62, CIND_D0 = 2.20, CIND_M0 = 1.00, CIND_CD0 = 2.00;
+    const CIND_DEF0 = 1000.0 / 2300.0;
+    const CIND_SOLO_RAW = CIND_A0 * CIND_D0 * CIND_M0 * (1.0 + CIND_CD0) * CIND_DEF0;
+
+    function cindCalc(opts) {
+      const { atk_add = 0, l2_add = 0, l3_add = 0, cd_add = 0, def_ign = 0, sub_dps = 0 } = opts || {};
+      const A = CIND_A0 + atk_add;
+      const D = CIND_D0 + l2_add;
+      const M = CIND_M0 + l3_add;
+      const C = 1.0 + CIND_CD0 + cd_add;
+      const M_def = 1000.0 / (1000.0 + 1300.0 * (1.0 - def_ign));
+      const raw = A * D * M * C * M_def;
+      const body_idx = raw / CIND_SOLO_RAW * 100.0;
+      return { A, D, M, C, M_def, raw, body_idx, sub: sub_dps, tot_idx: body_idx + sub_dps };
+    }
+
+    function tinsleySub(scaleBase, u = {}, tierMult = 1.0) {
+      const { u_atk = 0, u_l2 = 0, u_l3 = 0, u_cd = 0, u_def_ign = 0, u_res_cr = 0, u_res_cd = 0, uses_dps_epi = false } = u;
+      const A0 = 2.60, D0 = 2.10;
+      const epi = uses_dps_epi ? 1.08 : 1.00;
+      const m_atk = (A0 + u_atk) / A0;
+      const m_l2 = (D0 + u_l2) / D0;
+      const m_l3 = 1.0 + u_l3;
+      const m_def = (1000.0 / (1000.0 + 1300.0 * (1.0 - u_def_ign))) / (1000.0 / 2300.0);
+      const m_dir = ((1.0 + 0.50 * (1.50 + u_cd)) / 1.75) * m_def;
+      const m_res = (1.0 + Math.min(1.0, 0.05 + u_res_cr) * (0.50 + u_res_cd)) / 1.025;
+      return scaleBase * tierMult * epi * m_atk * m_l2 * m_l3 * (0.55 * m_dir + 0.45 * m_res);
+    }
+
+    function susanP(p = 5) {
+      return {
+        grav_l2: 0.15 + (p >= 5 ? 0.15 : 0) + 0.12,
+        skill_l2: p >= 3 ? 0.14 : 0,
+        l3_add: 0.08,
+        grav_shred: p >= 1 ? 0.10 : 0,
+        mate_grav_pts: 1600.0
+      };
+    }
+
+    function merge(...objs) {
+      const out = {};
+      for (const o of objs) for (const [k, v] of Object.entries(o)) out[k] = (out[k] || 0) + v;
+      return out;
+    }
+
+    // =========================================================================
+    // 2. USER WIZARD STATE, AVATAR REGISTRY & CHARACTER CATALOG
+    // =========================================================================
+    /* AVATAR_URLS_START */
+    const AVATAR_URLS = {
+      cinderella: "assets/avatars/cinderella.webp",
+      wuning:     "assets/avatars/wuning.webp",
+      haiji:      "assets/avatars/haiji.webp",
+      tinsley:    "assets/avatars/tinsley.webp",
+      gratia:     "assets/avatars/gratia.webp",
+      redrose:    "assets/avatars/redrose.webp",
+      cynthia:    "assets/avatars/cynthia.webp",
+      susan:      "assets/avatars/susan.webp",
+      cordelia:   "assets/avatars/cordelia.webp",
+      feys:       "assets/avatars/feys.webp",
+      firtho:     "assets/avatars/firtho.webp",
+      kaboom:     "assets/avatars/kaboom.webp",
+      gucia:      "assets/avatars/gucia.webp",
+    };
+    const AVATAR_B64 = null;
+    /* AVATAR_URLS_END */
+
+    const CHAR_META = {
+      cinderella: { name: "灰姑娘", full: "厄什栗（灰姑娘）", fb: "灰", el: "fire" },
+      detective:  { name: "主角侦探", full: "雾宁 / 海基（侦探）", fb: "侦", el: "grav" },
+      tinsley:    { name: "汀思黎", full: "汀思黎", fb: "汀", el: "pure" },
+      gratia:     { name: "库拉蒂", full: "库拉蒂", fb: "库", el: "ice" },
+      redrose:    { name: "红蔷薇", full: "红蔷薇", fb: "红", el: "fire" },
+      cynthia:    { name: "馨西亚二世", full: "馨西亚二世", fb: "馨", el: "pure" },
+      susan:      { name: "梭闪", full: "梭闪", fb: "梭", el: "grav" },
+      cordelia:   { name: "考狄莱", full: "考狄莱", fb: "考", el: "fire" },
+      feys:       { name: "菲斯", full: "菲斯", fb: "菲", el: "grav" },
+      firtho:     { name: "法索", full: "法索", fb: "法", el: "rad" },
+      kaboom:     { name: "咯噔队长", full: "咯噔队长", fb: "咯", el: "rad" },
+      gucia:      { name: "古科", full: "古科", fb: "古", el: "pure" },
+    };
+
+    const CHAR_CATALOG = [
+      // 5-star optional
+      { id: "tinsley", name: "汀思黎", group: "5star", role: "5★ 纯化 · 破韧副 C", tag: "高练质变", tagCls: "tag-teal" },
+      { id: "gratia",  name: "库拉蒂", group: "5star", role: "5★ 凝结 · 厚盾充能王", tag: "+60%充能", tagCls: "tag-teal" },
+      { id: "redrose", name: "红蔷薇", group: "5star", role: "5★ 燃烧 · 战技大拐", tag: "1.0下半前瞻", tagCls: "tag-copper", previewOnly: true },
+      // 4-star / free
+      { id: "cynthia",  name: "馨西亚二世", group: "4star", role: "5★ 纯化 · 免费大拐", tag: "119.5釜王", tagCls: "tag-green" },
+      { id: "susan",    name: "梭闪",       group: "4star", role: "4★ 重力 · 侦探第一拐", tag: "重力绑定", tagCls: "tag-indigo" },
+      { id: "cordelia", name: "考狄莱",     group: "4star", role: "4★ 燃烧 · 灰队压制", tag: "卡1技极省", tagCls: "tag-copper" },
+      { id: "feys",     name: "菲斯",       group: "4star", role: "4★ 重力 · 盾奶双全", tag: "101.5釜闭环", tagCls: "tag-indigo" },
+      { id: "firtho",   name: "法索",       group: "4star", role: "4★ 辐射 · 免费纯奶", tag: "通行之价", tagCls: "tag-amber" },
+      { id: "kaboom",   name: "咯噔队长",   group: "4star", role: "4★ 辐射 · 平民破韧", tag: "0金破韧", tagCls: "tag-muted" },
+      { id: "gucia",    name: "古科",       group: "4star", role: "4★ 纯化 · 4.5s满釜", tag: "轮椅引擎", tagCls: "tag-muted" },
+    ];
+
+    const state = {
+      view: "wizard",
+      step: 0,
+      detGender: "wuning", // "wuning" | "haiji"
+      includePreview: false,
+      owned: new Set(["cynthia", "susan", "cordelia", "feys", "firtho", "kaboom", "gucia", "tinsley", "gratia"]),
+      psyche: {
+        feys: 5,       // 0, 1, 2, 5
+        susan: 5,      // 0, 1, 3, 5
+        firtho: 2,     // 0, 2
+        cordelia: 0,   // 0, 5
+        gratia: 0,     // 0, 2, 5
+        redrose: 0,    // 0, 1, 2
+        tinsleyTier: "full", // full (1.0), mid (0.72), low (0.45)
+        allowNoHeal: false
+      },
+      matrixBox: "box4",
+      matrixSel: "4A",
+      labSub: "det",
+      labSort: { key: "team_idx", dir: -1 }
+    };
+
+    function parseCharId(raw) {
+      const s = String(raw || "").replace(/^[^\u4e00-\u9fa5A-Za-z]+/, "").trim();
+      if (s.startsWith("厄") || s.startsWith("灰")) return "cinderella";
+      if (s.startsWith("雾") || s.startsWith("海") || s.startsWith("侦")) return "detective";
+      if (s.startsWith("汀")) return "tinsley";
+      if (s.startsWith("库")) return "gratia";
+      if (s.startsWith("红")) return "redrose";
+      if (s.startsWith("馨")) return "cynthia";
+      if (s.startsWith("梭")) return "susan";
+      if (s.startsWith("考")) return "cordelia";
+      if (s.startsWith("菲")) return "feys";
+      if (s.startsWith("法")) return "firtho";
+      if (s.startsWith("咯")) return "kaboom";
+      if (s.startsWith("古")) return "gucia";
+      return "";
+    }
+
+    const AVATAR_BITMAPS = {};
+    const AVATAR_PROMISES = {};
+
+    function decodeAvatarB64(key) {
+      if (AVATAR_BITMAPS[key]) return Promise.resolve(AVATAR_BITMAPS[key]);
+      if (AVATAR_PROMISES[key]) return AVATAR_PROMISES[key];
+      const b64 = AVATAR_B64 && AVATAR_B64[key];
+      if (!b64) return Promise.resolve(null);
+      AVATAR_PROMISES[key] = (async () => {
+        const bin = atob(b64);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        // Primary: createImageBitmap(Blob) — decodes WebP in memory without img-src CSP fetch
+        try {
+          if (typeof createImageBitmap === "function") {
+            const bmp = await createImageBitmap(new Blob([u8], { type: "image/webp" }));
+            AVATAR_BITMAPS[key] = bmp;
+            return bmp;
+          }
+        } catch (_) {}
+        // Secondary: WebCodecs ImageDecoder -> Offscreen/2D canvas cache
+        try {
+          if (typeof ImageDecoder === "function") {
+            const dec = new ImageDecoder({ data: u8, type: "image/webp" });
+            const { image } = await dec.decode();
+            const off = document.createElement("canvas");
+            off.width = image.codedWidth || 128;
+            off.height = image.codedHeight || 128;
+            off.getContext("2d").drawImage(image, 0, 0);
+            image.close();
+            AVATAR_BITMAPS[key] = off;
+            return off;
+          }
+        } catch (_) {}
+        return null;
+      })();
+      return AVATAR_PROMISES[key];
+    }
+
+    function drawBitmapToCanvas(cv, bmp, key) {
+      if (!bmp || !cv || !cv.isConnected || cv.dataset.av !== key) return;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      cv.dataset.painted = key;
+      cv.classList.add("ready");
+      if (cv.parentElement) cv.parentElement.classList.add("loaded");
+    }
+
+    function paintAvatars(root = document) {
+      if (!AVATAR_B64) return;
+      root.querySelectorAll("canvas.av-cv[data-av]").forEach(cv => {
+        const key = cv.dataset.av;
+        if (cv.dataset.painted === key) return;
+        const cached = AVATAR_BITMAPS[key];
+        if (cached) drawBitmapToCanvas(cv, cached, key);
+        else decodeAvatarB64(key).then(bmp => drawBitmapToCanvas(cv, bmp, key));
+      });
+    }
+
+    function preloadAvatars() {
+      if (!AVATAR_B64) return;
+      Object.keys(AVATAR_B64).forEach(k => decodeAvatarB64(k));
+    }
+
+    function avatarHtml(id, size = "sm", titleOverride = "") {
+      const meta = CHAR_META[id];
+      if (!meta) return "";
+      const key = id === "detective" ? state.detGender : id;
+      const title = titleOverride || (id === "detective" ? (state.detGender === "wuning" ? "雾宁（主角侦探）" : "海基（主角侦探）") : meta.name);
+      if (AVATAR_B64 && AVATAR_B64[key]) {
+        return `<span class="av av-${size} el-${meta.el}" title="${title}"><span class="av-fb">${meta.fb}</span><canvas class="av-cv" data-av="${key}" width="128" height="128" aria-label="${title}"></canvas></span>`;
+      }
+      const src = AVATAR_URLS[key] || "";
+      return `<span class="av av-${size} el-${meta.el}" title="${title}"><span class="av-fb">${meta.fb}</span>${src ? `<img src="${src}" alt="${title}" decoding="async" onload="this.parentElement.classList.add('loaded')" onerror="this.style.display='none'" />` : ""}</span>`;
+    }
+
+    function extractTeamIds(teamName) {
+      return String(teamName || "").split(" + ").map(parseCharId).filter(Boolean);
+    }
+
+    function avatarStripHtml(ids, size = "sm") {
+      if (!ids || !ids.length) return "";
+      return `<span class="av-strip">${ids.map(id => avatarHtml(id, size)).join("")}</span>`;
+    }
+
+    function miniBadgeHtml(id, labelOverride = "") {
+      const meta = CHAR_META[id];
+      if (!meta) return "";
+      const lbl = labelOverride || (id === "detective" ? (state.detGender === "wuning" ? "雾宁(侦探)" : "海基(侦探)") : meta.name);
+      return `<span class="char-mini-badge">${avatarHtml(id, "xs")}<span>${lbl}</span></span>`;
+    }
+
+    function setDetGender(g) {
+      if (state.detGender === g) return;
+      state.detGender = g;
+      renderPreludeDuo();
+      if (state.view === "wizard") {
+        if (state.step === 1) renderStep1();
+        if (state.step === 2) renderStep2();
+        if (state.step === 3) renderStep3();
+      } else if (state.view === "matrix") renderMatrix();
+      else if (state.view === "lab") renderLab();
+      else if (state.view === "theorems") renderTheorems();
+    }
+
+    function renderPreludeDuo() {
+      const root = document.getElementById("prelude-duo-root");
+      if (!root) return;
+      const detName = state.detGender === "wuning" ? "雾宁 · 主角侦探" : "海基 · 主角侦探";
+      root.innerHTML = `
+        <div class="prelude-duo">
+          <div class="prelude-char">
+            ${avatarHtml("cinderella", "xl", "厄什栗（灰姑娘）")}
+            <span class="prelude-char-name">厄什栗 · 灰姑娘</span>
+            <span class="tag tag-copper" style="font-size:11px;">一队 · 燃烧</span>
+          </div>
+          <div class="prelude-x serif">×</div>
+          <div class="prelude-char">
+            ${avatarHtml("detective", "xl", detName)}
+            <span class="prelude-char-name">${detName}</span>
+            <div class="mc-switch" title="切换主角侦探立绘头像">
+              <button type="button" class="mc-btn ${state.detGender==="wuning"?"active":""}" data-mc="wuning">雾宁</button>
+              <button type="button" class="mc-btn ${state.detGender==="haiji"?"active":""}" data-mc="haiji">海基</button>
+            </div>
+          </div>
+        </div>
+      `;
+      root.querySelectorAll(".mc-btn").forEach(b => b.addEventListener("click", () => setDetGender(b.dataset.mc)));
+      paintAvatars(root);
+    }
+
+    const TIN_MULT = { full: 1.0, mid: 0.72, low: 0.45 };
+
+    // =========================================================================
+    // 3. DYNAMIC REAL-TIME SOLVER FOR USER'S EXACT ROSTER & PSYCHE
+    // =========================================================================
+    function buildDynamicCindCandidates() {
+      const has = id => state.owned.has(id) && (id !== "redrose" || state.includePreview);
+      const p = state.psyche;
+      const tm = TIN_MULT[p.tinsleyTier];
+      const kaoL2 = 0.12 + (p.cordelia >= 5 ? 0.15 : 0);
+      const kuAtk = 0.32 + (p.gratia >= 5 ? 0.20 : 0);
+      const kuL2  = p.gratia >= 2 ? 0.06 : 0;
+      const feiAtk = (p.feys >= 2 ? 0.18 : 0.08) + 0.07 + 0.10; // 侍从+再见骑士+野家族(无神父!)
+      const feiSus = p.feys >= 1 ? "盾+奶" : "纯盾(无奶)";
+      const redL2 = 0.10 + (p.redrose >= 1 ? 0.20 : 0);
+      const redDef = p.redrose >= 2 ? 0.10 : 0;
+      const kaoLbl = `考P${p.cordelia}`;
+      const kuLbl = `库P${p.gratia}`;
+      const feiLbl = `菲P${p.feys}`;
+      const faLbl = `法P${p.firtho}(通行)`;
+      const redLbl = `红P${p.redrose}`;
+
+      const list = [];
+      const add = (id, members, name, gear, cfg, ult, sus, hasSustain) => {
+        if (!members.every(has)) return;
+        list.push({ id, members, name, gear, ult, sus, hasSustain, ...cindCalc(cfg) });
+      };
+
+      // Standard 1.0 first-half
+      add("C1", ["cordelia", "cynthia", "gratia"], `灰 + ${kaoLbl} + 馨P0 + ${kuLbl}`,
+        `考:群花+红舞鞋+繁盛 | 馨:银+变虫+午间 | 库:泥土+理发+野`,
+        { atk_add: 0.22 + 0.34 + kuAtk, l2_add: kaoL2 + 0.15 + kuL2, l3_add: 0.20 }, 60.0, "厚盾", true);
+
+      add("C2", ["cordelia", "cynthia", "firtho"], `灰 + ${kaoLbl} + 馨P0 + ${faLbl}`,
+        `考:群花+红舞鞋+繁盛 | 馨:银+变虫+午间 | 法:医者+通行(+19.2%暴伤)+心跳`,
+        { atk_add: 0.22 + 0.34 + 0.25, l2_add: kaoL2 + 0.15, l3_add: 0.12, cd_add: 0.192 }, 46.6, "纯奶", true);
+
+      add("C3", ["cordelia", "cynthia", "feys"], `灰 + ${kaoLbl} + 馨P0 + ${feiLbl}(常规)`,
+        `菲:侍从+再见骑士+野家族 (重力无法给火系触发神父)`,
+        { atk_add: 0.22 + 0.34 + feiAtk, l2_add: kaoL2 + 0.15, l3_add: 0.12 }, 40.5, feiSus, true);
+
+      add("C4", ["tinsley", "cynthia", "gratia"], `灰 + 汀 + 馨P0 + ${kuLbl}`,
+        `汀:纯输出(与馨撞变虫, 掉考火拐) | 馨:银+变虫+午间 | 库:泥土+理发+野`,
+        { atk_add: 0.34 + kuAtk, l2_add: 0.15 + kuL2, l3_add: 0.20,
+          sub_dps: tinsleySub(27, { u_atk: 0.34 + kuAtk, u_l2: 0.15 + kuL2, u_l3: 0.20, uses_dps_epi: true }, tm) }, 60.0, "厚盾", true);
+
+      add("C5", ["tinsley", "cynthia", "firtho"], `灰 + 汀 + 馨P0 + ${faLbl}`,
+        `汀:纯输出(撞变虫, 掉考火拐) | 法:医者+通行+心跳`,
+        { atk_add: 0.34 + 0.25, l2_add: 0.15, l3_add: 0.12, cd_add: 0.192,
+          sub_dps: tinsleySub(27, { u_atk: 0.59, u_l2: 0.15, u_l3: 0.12, u_cd: 0.192, u_res_cr: p.firtho >= 2 ? 0.12 : 0, uses_dps_epi: true }, tm) }, 46.6, "纯奶", true);
+
+      add("C3T", ["tinsley", "cynthia", "feys"], `灰 + 汀 + 馨P0 + ${feiLbl}(常规)`,
+        `汀:纯输出(撞变虫) | 菲:无火神父`,
+        { atk_add: 0.34 + feiAtk, l2_add: 0.15, l3_add: 0.12,
+          sub_dps: tinsleySub(27, { u_atk: 0.34 + feiAtk, u_l2: 0.15, u_l3: 0.12, uses_dps_epi: true }, tm) }, 40.5, feiSus, true);
+
+      add("C6", ["cordelia", "gucia", "firtho"], `灰 + ${kaoLbl} + 古科 + ${faLbl}`,
+        `古:比银河+变虫+象牙(让馨给侦探) | 法:医者+通行+心跳`,
+        { atk_add: 0.22 + 0.24 + 0.25, l2_add: kaoL2, l3_add: 0.08, cd_add: 0.394 }, 46.6, "纯奶", true);
+
+      add("C7", ["cordelia", "gucia", "gratia"], `灰 + ${kaoLbl} + 古科 + ${kuLbl}`,
+        `古:比银河+变虫+象牙(让馨给侦探) | 库:泥土+理发+野`,
+        { atk_add: 0.22 + 0.24 + kuAtk, l2_add: kaoL2 + kuL2, l3_add: 0.16, cd_add: 0.202 }, 60.0, "厚盾", true);
+
+      add("C8", ["cordelia", "kaboom", "firtho"], `灰 + ${kaoLbl} + 咯噔 + ${faLbl}`,
+        `咯:象牙塔(+12%攻) | 法:医者+通行+心跳`,
+        { atk_add: 0.22 + 0.12 + 0.25, l2_add: kaoL2, l3_add: 0, cd_add: 0.192, sub_dps: 12.0 }, 46.6, "纯奶", true);
+
+      // 1.0 second-half Red Rose (only when preview enabled & owned)
+      add("CR1", ["cynthia", "redrose", "gratia"], `灰 + 馨P0 + ${redLbl} + ${kuLbl}`,
+        `馨:银+变虫+午间 | 红:象牙+比银河+火神父 | 库:泥土+理发+野`,
+        { atk_add: 0.34 + 0.12 + kuAtk, l2_add: 0.15 + redL2 + kuL2, l3_add: 0.40, cd_add: 0.944, def_ign: redDef }, 60.0, "厚盾", true);
+
+      add("CR2", ["cynthia", "redrose", "firtho"], `灰 + 馨P0 + ${redLbl} + ${faLbl}`,
+        `馨:银+变虫+午间 | 红:象牙+比银河+火神父 | 法:医者+通行+心跳`,
+        { atk_add: 0.34 + 0.12 + 0.25, l2_add: 0.15 + redL2, l3_add: 0.32, cd_add: 1.136, def_ign: redDef }, 46.6, "纯奶", true);
+
+      add("CR3", ["cordelia", "cynthia", "redrose"], `灰 + ${kaoLbl} + 馨P0 + ${redLbl} [无奶核爆]`,
+        `三拐0充无奶短轴核爆（≤40s 一波秒，含考满额处决）`,
+        { atk_add: 0.22 + 0.34 + 0.12, l2_add: kaoL2 + 0.15 + redL2, l3_add: 0.32, cd_add: 0.944, def_ign: redDef }, 0.0, "无奶⚠️", false);
+
+      add("CR4", ["cordelia", "redrose", "gratia"], `灰 + ${kaoLbl} + ${redLbl} + ${kuLbl}`,
+        `考:群花+红舞鞋+繁盛 | 红:象牙+比银河+火神父(解放馨!) | 库:泥+理+野`,
+        { atk_add: 0.22 + 0.12 + kuAtk, l2_add: kaoL2 + redL2 + kuL2, l3_add: 0.28, cd_add: 0.944, def_ign: redDef }, 60.0, "厚盾", true);
+
+      add("CR5", ["cordelia", "redrose", "firtho"], `灰 + ${kaoLbl} + ${redLbl} + ${faLbl}`,
+        `红替馨 + 法替库（双解放！）`,
+        { atk_add: 0.22 + 0.12 + 0.25, l2_add: kaoL2 + redL2, l3_add: 0.20, cd_add: 1.136, def_ign: redDef }, 46.6, "纯奶", true);
+
+      add("CR6", ["tinsley", "redrose", "gratia"], `灰 + 汀(变虫) + ${redLbl} + ${kuLbl}`,
+        `汀:变虫(+12%攻, 0撞车) | 红:象牙+比银河+火神父 | 库:泥+理+野`,
+        { atk_add: 0.12 + 0.12 + kuAtk, l2_add: redL2 + kuL2, l3_add: 0.28, cd_add: 0.944, def_ign: redDef,
+          sub_dps: tinsleySub(27, { u_atk: 0.24 + kuAtk, u_l2: kuL2, u_l3: 0.28, u_cd: 0.752, u_def_ign: redDef }, tm) }, 60.0, "厚盾", true);
+
+      return list;
+    }
+
+    function buildDynamicDetCandidates() {
+      const has = id => state.owned.has(id) && (id !== "redrose" || state.includePreview);
+      const p = state.psyche;
+      const tm = TIN_MULT[p.tinsleyTier];
+      const sp = susanP(p.susan);
+      const suLbl = `梭P${p.susan}`;
+      const feiKitAtk = p.feys >= 2 ? 0.18 : 0.08;
+      const feiGrav = p.feys >= 5 ? 0.10 : 0.0;
+      const feiSus = p.feys >= 1 ? "盾+奶" : "纯盾(无奶)";
+      const feiLbl = `菲P${p.feys}`;
+      const kuAtk = 0.32 + (p.gratia >= 5 ? 0.20 : 0);
+      const kuL2  = p.gratia >= 2 ? 0.06 : 0;
+      const kuLbl = `库P${p.gratia}`;
+      const faResCr = p.firtho >= 2 ? 0.12 : 0;
+      const faLbl = `法P${p.firtho}`;
+      const redDef = p.redrose >= 2 ? 0.10 : 0;
+      const redLbl = `红P${p.redrose}`;
+
+      const list = [];
+      const add = (id, members, name, gear, buffs, has_stunner, sub, ult, sus, hasSustain) => {
+        if (!members.every(has)) return;
+        const r = detCalc({ ...buffs, has_stunner });
+        const det_idx = r.total_raw / SOLO_NOSTUN.total_raw * 100;
+        list.push({ id, members, name, gear, has_stunner, sub, ult, sus, hasSustain, ...r, det_idx, team_idx: det_idx + sub });
+      };
+
+      // With Tinsley + Susan
+      add("DA1", ["tinsley", "susan", "feys"], `侦 + 汀(变虫) + ${suLbl} + ${feiLbl}`,
+        `汀:变虫(+12%攻) | 梭:无声雨+银+少年 | 菲:野家族+侍从+神父`,
+        merge(sp, { atk_add: 0.12 + 0.12 + feiKitAtk + 0.07 + 0.10, grav_l2: 0.12 + feiGrav, cd_add: 0.192, mate_grav_pts: 1800 }),
+        true, tinsleySub(54, { u_atk: 0.12 + 0.12 + feiKitAtk + 0.17, u_l3: 0.08 }, tm), 40.5, feiSus, true);
+
+      add("DA2", ["tinsley", "susan", "gratia"], `侦 + 汀(变虫) + ${suLbl} + ${kuLbl}`,
+        `汀:变虫(+12%攻) | 梭:无声雨+银+少年 | 库:野家族+泥土+理发`,
+        merge(sp, { atk_add: 0.12 + 0.12 + kuAtk, grav_l2: 0.12 + kuL2, l3_add: 0.08 }),
+        true, tinsleySub(54, { u_atk: 0.24 + kuAtk, u_l2: kuL2, u_l3: 0.16 }, tm), 60.0, "厚盾", true);
+
+      add("DA4", ["tinsley", "susan", "firtho"], `侦 + 汀(变虫) + ${suLbl} + ${faLbl}`,
+        `汀:变虫(+12%攻) | 梭:无声雨+银+少年 | 法:心跳+医者+通行`,
+        merge(sp, { atk_add: 0.12 + 0.12 + 0.25, grav_l2: 0.12, cd_add: 0.192, res_cr_add: faResCr }),
+        true, tinsleySub(54, { u_atk: 0.49, u_l3: 0.08, u_cd: 0.192, u_res_cr: faResCr }, tm), 46.6, "纯奶", true);
+
+      add("DA6", ["tinsley", "susan", "cynthia"], `侦 + 汀(输出) + ${suLbl} + 馨P0 [无奶]`,
+        `汀:纯输 | 梭:无声雨+比银河+少年 | 馨:午间+银+变虫`,
+        merge(sp, { atk_add: 0.34, grav_l2: 0.12 + 0.15, l3_add: 0.12, cd_add: 0.202 }),
+        true, tinsleySub(54, { u_atk: 0.34, u_l2: 0.15, u_l3: 0.20, u_cd: 0.202, uses_dps_epi: true }, tm), 0.0, "无奶⚠️", false);
+
+      // With Kaboom + Susan
+      add("DA7", ["kaboom", "susan", "feys"], `侦 + 咯噔(象牙) + ${suLbl} + ${feiLbl}`,
+        `咯:象牙R5(+12%攻) | 梭:无声雨+银+少年 | 菲:野家族+侍从+神父`,
+        merge(sp, { atk_add: 0.12 + 0.12 + feiKitAtk + 0.17, grav_l2: 0.12 + feiGrav, cd_add: 0.192, mate_grav_pts: 1800 }),
+        true, p.feys >= 2 ? 30.0 : 29.0, 40.5, feiSus, true);
+
+      add("DA8", ["kaboom", "susan", "gratia"], `侦 + 咯噔(象牙) + ${suLbl} + ${kuLbl}`,
+        `咯:象牙R5 | 梭:无声雨+银+少年 | 库:野家族+泥土+理发`,
+        merge(sp, { atk_add: 0.12 + 0.12 + kuAtk, grav_l2: 0.12 + kuL2, l3_add: 0.08 }),
+        true, 32.0, 60.0, "厚盾", true);
+
+      add("DA10", ["kaboom", "susan", "firtho"], `侦 + 咯噔(象牙) + ${suLbl} + ${faLbl}`,
+        `咯:象牙R5 | 梭:无声雨+银+少年 | 法:心跳+医者+通行`,
+        merge(sp, { atk_add: 0.12 + 0.12 + 0.25, grav_l2: 0.12, cd_add: 0.192, res_cr_add: faResCr }),
+        true, 30.0, 46.6, "纯奶", true);
+
+      // 3-Buffer Hypercarry (no breaker)
+      add("DB1", ["susan", "cynthia", "feys"], `侦 + ${suLbl} + 馨P0 + ${feiLbl}`,
+        `梭:比银河+少年 | 馨:午间+银+变虫 | 菲:野家族+侍从+神父`,
+        merge(sp, { atk_add: 0.34 + feiKitAtk + 0.17, grav_l2: 0.27 + feiGrav, l3_add: 0.12, cd_add: 0.394, mate_grav_pts: 1800 }),
+        false, 15.0, 40.5, feiSus, true);
+
+      add("DB2", ["susan", "cynthia", "gratia"], `侦 + ${suLbl} + 馨P0 + ${kuLbl}`,
+        `梭:比银河+少年 | 馨:午间+银+变虫 | 库:野家族+泥土+理发`,
+        merge(sp, { atk_add: 0.34 + kuAtk, grav_l2: 0.27 + kuL2, l3_add: 0.20, cd_add: 0.202 }),
+        false, 15.0, 60.0, "厚盾", true);
+
+      add("DB4", ["susan", "cynthia", "firtho"], `侦 + ${suLbl} + 馨P0 + ${faLbl}`,
+        `梭:比银河+少年 | 馨:午间+银+变虫 | 法:心跳+医者+通行`,
+        merge(sp, { atk_add: 0.34 + 0.25, grav_l2: 0.27, l3_add: 0.12, cd_add: 0.394, res_cr_add: faResCr }),
+        false, 15.0, 46.6, "纯奶", true);
+
+      add("DB5", ["susan", "gucia", "feys"], `侦 + ${suLbl} + 古科 + ${feiLbl}`,
+        `梭:比银河+少年 | 古:象牙+银+变虫 | 菲:野家族+侍从+神父`,
+        merge(sp, { atk_add: 0.36 + feiKitAtk + 0.17, grav_l2: 0.12 + feiGrav, l3_add: 0.08, cd_add: 0.394, res_cd_add: 0.24, mate_grav_pts: 1800 }),
+        false, 12.0, 40.5, feiSus, true);
+
+      add("DB7", ["susan", "gucia", "gratia"], `侦 + ${suLbl} + 古科 + ${kuLbl}`,
+        `梭:比银河+少年 | 古:象牙+银+变虫 | 库:野家族+泥土+理发`,
+        merge(sp, { atk_add: 0.36 + kuAtk, grav_l2: 0.12 + kuL2, l3_add: 0.16, cd_add: 0.202, res_cd_add: 0.24 }),
+        false, 12.0, 60.0, "厚盾", true);
+
+      add("DB6", ["susan", "gucia", "firtho"], `侦 + ${suLbl} + 古科 + ${faLbl}`,
+        `梭:比银河+少年 | 古:象牙+银+变虫 | 法:心跳+医者+通行`,
+        merge(sp, { atk_add: 0.36 + 0.25, grav_l2: 0.12, l3_add: 0.08, cd_add: 0.394, res_cr_add: faResCr, res_cd_add: 0.24 }),
+        false, 12.0, 46.6, "纯奶", true);
+
+      // Red Rose in Detective
+      add("DC1", ["susan", "redrose", "feys"], `侦 + ${suLbl} + ${redLbl} + ${feiLbl}`,
+        `梭:银+少年 | 红:象牙+比银河(1500攻) | 菲:侍从+神父+野`,
+        merge(sp, { atk_add: 0.12 + 0.12 + feiKitAtk + 0.17, grav_l2: 0.12 + feiGrav, l3_add: 0.20, cd_add: 0.944, def_ign: redDef, mate_grav_pts: 1800 }),
+        false, 18.0, 40.5, feiSus, true);
+
+      add("DC2", ["tinsley", "susan", "redrose"], `侦 + 汀(变虫) + ${suLbl} + ${redLbl} [无奶]`,
+        `汀:变虫 | 梭:银+神父 | 红:象牙+比银河`,
+        merge(sp, { atk_add: 0.36, l3_add: 0.20, cd_add: 0.944, def_ign: redDef }),
+        true, tinsleySub(54, { u_atk: 0.36, u_l3: 0.28, u_cd: 0.752, u_def_ign: redDef }, tm), 0.0, "无奶⚠️", false);
+
+      // No-Susan traps (also fallback if user unchecked Susan)
+      add("DX1", ["tinsley", "cynthia", "gratia"], `侦 + 汀(输出) + 馨P0 + ${kuLbl} [无梭闪]`,
+        `缺梭闪少-10%减抗与+30%重力！侦探本体大跌`,
+        { atk_add: 0.34 + kuAtk, grav_l2: 0.15 + kuL2, l3_add: 0.20 },
+        true, tinsleySub(54, { u_atk: 0.34 + kuAtk, u_l2: 0.15 + kuL2, u_l3: 0.20, uses_dps_epi: true }, tm), 60.0, "厚盾", true);
+
+      add("DX2", ["kaboom", "cynthia", "gratia"], `侦 + 咯噔 + 馨P0 + ${kuLbl} [无梭闪]`,
+        `缺梭闪少-10%减抗与+30%重力！`,
+        { atk_add: 0.12 + 0.34 + kuAtk, grav_l2: 0.15 + kuL2, l3_add: 0.20 },
+        true, 32.0, 60.0, "厚盾", true);
+
+      return list;
+    }
+
+    function solveUserBox() {
+      const cList = buildDynamicCindCandidates();
+      const dList = buildDynamicDetCandidates();
+      const pairs = [];
+
+      for (const c of cList) {
+        for (const d of dList) {
+          if (c.members.some(m => d.members.includes(m))) continue;
+          const bothSustain = c.hasSustain && d.hasSustain;
+          if (!state.psyche.allowNoHeal && !bothSustain) continue;
+          pairs.push({ c, d, total: c.tot_idx + d.team_idx, bothSustain });
+        }
+      }
+      pairs.sort((a, b) => b.total - a.total);
+      return pairs;
+    }
+
+    function explainWinner(best, pairs) {
+      const notes = [];
+      const p = state.psyche;
+      if (best.c.members.includes("firtho") && best.d.members.includes("feys")) {
+        notes.push(`触发【法菲交叉律】：法索穿《通行的代价》在满暴灰姑娘队放大 +6.40%（打到 ${best.c.tot_idx.toFixed(1)}），菲斯 P${p.feys} 在侦探队吃满重力《神父与面包贼》+ 101.5 釜自闭环（${best.d.team_idx.toFixed(1)}）。`);
+      }
+      if (best.c.members.includes("firtho") && best.d.members.includes("gratia")) {
+        notes.push(`触发【库法比较优势律】：你当前菲斯仅 P${p.feys}，把库拉蒂给侦探、法索(通行)给灰姑娘，比反过来「库留灰+法去侦」总分更高，且侦探拿到厚盾稳保 80% 血线！`);
+      }
+      if (best.c.members.includes("gratia") && best.d.members.includes("feys")) {
+        notes.push(`双盾顶配成型：库拉蒂 +60% 充能保灰姑娘 29s 轴（${best.c.tot_idx.toFixed(1)}），而你的菲斯 P${p.feys} 靠重力主场红利直接在侦探队反超/追平库拉蒂（${best.d.team_idx.toFixed(1)}）！`);
+      }
+      if (best.c.members.includes("cordelia") && best.d.members.includes("tinsley")) {
+        notes.push(`触发【压制位机会成本律】：考狄莱留在灰队保双火与红舞鞋（0 掉伤），汀思黎分给侦探独穿《变虫记》零撞车白嫖 +12% 攻 + 喂满额 684.2%×1.50 处决！`);
+      }
+      if (best.c.members.includes("redrose")) {
+        notes.push(`触发【红蔷薇锁火律】：只有燃烧主 C 灰姑娘能全吃红蔷薇被动火伤 + 火系《神父》+ 满暴放大，单队飙升至 ${best.c.tot_idx.toFixed(1)}。`);
+      }
+      if (p.feys === 0 && best.d.members.includes("feys")) {
+        notes.push(`提示：你当前菲斯仅 0 命（有盾无回血），破盾后容错偏低；若实战掉血过多，可参考下方第 2 名用库拉蒂/法索过渡，抽到 1–2 命菲斯后立即换回。`);
+      }
+      if (p.tinsleyTier === "low" && state.owned.has("tinsley")) {
+        notes.push(`练度提醒：当前勾选了「低练汀思黎」，其副 C 伤害受限，因此系统已自动调低汀思黎权重（练满 A/Q/E 至 8–10 级后将带来质变）。`);
+      }
+      return notes;
+    }
+
+    function findMeaningfulTraps(best, pairs) {
+      const traps = [];
+      const addIf = (label, pred) => {
+        const hit = pairs.find(pred);
+        if (hit && hit.total < best.total - 0.5 && !traps.some(t => t.pair === hit)) {
+          traps.push({ label, pair: hit, loss: hit.total - best.total });
+        }
+      };
+      // 1. Swapped Firtho & Feys
+      addIf("避坑：法索与菲斯互换（反向配对）", x => x.c.members.includes("feys") && x.d.members.includes("firtho"));
+      // 2. Tinsley to Cinderella instead of Detective
+      addIf("避坑：把汀思黎分给灰姑娘、咯噔留侦探", x => x.c.members.includes("tinsley") && x.d.members.includes("kaboom"));
+      // 3. Gratia to Cinderella + Firtho to Detective when Feys < 2
+      addIf("次优直觉：把库拉蒂锁给灰、法索给侦", x => x.c.members.includes("gratia") && x.d.members.includes("firtho"));
+      // 4. Red Rose to Detective
+      addIf("大坑：把红蔷薇分给侦探队", x => x.d.members.includes("redrose"));
+      // 5. Missing Susan
+      addIf("大坑：听信通稿不带梭闪", x => !x.d.members.includes("susan"));
+      return traps.slice(0, 3);
+    }
+
+    // =========================================================================
+    // 4. RENDER WIZARD STEPS
+    // =========================================================================
+    function renderStep1() {
+      const detLabel = state.detGender === "wuning" ? "雾宁（主角侦探）" : "海基（主角侦探）";
+      document.getElementById("grid-dps").innerHTML = `
+        <div class="char-card locked">
+          ${avatarHtml("cinderella", "lg")}
+          <div class="char-body">
+            <div class="char-top"><span class="char-name">厄什栗（灰姑娘）</span><span class="char-check">✓</span></div>
+            <div class="char-meta">5★ · 燃烧 · 战技直伤主 C</div>
+            <div><span class="tag tag-copper">一队核心</span></div>
+          </div>
+        </div>
+        <div class="char-card locked">
+          ${avatarHtml("detective", "lg")}
+          <div class="char-body">
+            <div class="char-top"><span class="char-name">${detLabel}</span><span class="char-check">✓</span></div>
+            <div class="char-meta">5★ · 重力 · 战技直伤主 C</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="tag tag-indigo">二队核心</span>
+              <span class="mc-switch">
+                <button type="button" class="mc-btn ${state.detGender==="wuning"?"active":""}" data-mc="wuning">雾宁</button>
+                <button type="button" class="mc-btn ${state.detGender==="haiji"?"active":""}" data-mc="haiji">海基</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+      document.querySelectorAll("#grid-dps .mc-btn").forEach(b => b.addEventListener("click", e => {
+        e.stopPropagation();
+        setDetGender(b.dataset.mc);
+      }));
+
+      const renderGroup = (grp, elId) => {
+        const chars = CHAR_CATALOG.filter(c => c.group === grp && (!c.previewOnly || state.includePreview));
+        document.getElementById(elId).innerHTML = chars.map(c => {
+          const sel = state.owned.has(c.id);
+          return `
+            <div class="char-card ${sel ? "selected" : ""}" data-char="${c.id}">
+              ${avatarHtml(c.id, "lg")}
+              <div class="char-body">
+                <div class="char-top"><span class="char-name">${c.name}</span><span class="char-check">✓</span></div>
+                <div class="char-meta">${c.role}</div>
+                <div><span class="tag ${c.tagCls}">${c.tag}</span></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        document.querySelectorAll(`#${elId} .char-card`).forEach(card => {
+          card.addEventListener("click", () => {
+            const id = card.dataset.char;
+            if (state.owned.has(id)) state.owned.delete(id);
+            else state.owned.add(id);
+            renderStep1();
+          });
+        });
+      };
+      renderGroup("5star", "grid-5star");
+      renderGroup("4star", "grid-4star");
+
+      const validOwnedCount = [...state.owned].filter(id => id !== "redrose" || state.includePreview).length;
+      document.getElementById("roster-count").textContent = `已选 ${validOwnedCount} 位辅助/压制`;
+      const warn = document.getElementById("step1-warn");
+      if (validOwnedCount < 6) {
+        warn.textContent = `当前仅勾选了 ${validOwnedCount} 位队友，组成零重复双队至少需要 6 位队友。`;
+        warn.classList.remove("hidden");
+      } else {
+        warn.classList.add("hidden");
+      }
+      paintAvatars(document.getElementById("step-1"));
+    }
+
+    function renderStep2() {
+      const has = id => state.owned.has(id) && (id !== "redrose" || state.includePreview);
+      const p = state.psyche;
+      const rows = [];
+
+      const segHtml = (key, opts, cur) => `
+        <div class="seg-group">
+          ${opts.map(([val, lbl]) => `<button type="button" class="seg-btn ${String(cur) === String(val) ? "active" : ""}" data-pkey="${key}" data-pval="${val}">${lbl}</button>`).join("")}
+        </div>
+      `;
+      const psycheItem = (cid, titleHtml, hint, seg) => `
+        <div class="psyche-row">
+          <div class="psyche-left">
+            ${cid ? avatarHtml(cid, "md") : `<span class="psyche-icon">🛡</span>`}
+            <div>
+              <div style="font-weight:700;">${titleHtml}</div>
+              <div style="font-size:12px;color:var(--sp-muted);margin-top:2px;">${hint}</div>
+            </div>
+          </div>
+          ${seg}
+        </div>
+      `;
+
+      if (has("feys")) {
+        const hint = { 0: "0 命仅有盾无奶（纯数值追平法索，但破盾难抬血）", 1: "1 命解锁 10s 全队持续回血（盾+奶双全）", 2: "2 命本体 +18% 攻，侦探队全面反超法索！", 5: "5 命再加 +10% 重力伤，侦探队纯数值反超 0 命库拉蒂！" }[p.feys];
+        rows.push(psycheItem("feys", `菲斯命座 <span class="tag tag-indigo">最关键分水岭</span>`, hint, segHtml("feys", [[0,"P0 0命"],[1,"P1 解锁奶"],[2,"P2 超法索"],[5,"P5 超库拉蒂"]], p.feys)));
+      }
+
+      if (has("susan")) {
+        const hint = { 0: "0 命给 +15% 重力 + 8% 加深", 1: "1 命质变！重击减 10% 重力抗独占 +11.1% 独立乘区", 3: "3 命开战全队 +14% 战技伤害", 5: "5 命暗纹信件再给 +15% 重力伤（总 +30%）" }[p.susan];
+        rows.push(psycheItem("susan", `梭闪命座 <span class="tag tag-indigo">侦探第一拐</span>`, hint, segHtml("susan", [[0,"P0"],[1,"P1 减抗"],[3,"P3 技伤"],[5,"P5 满拐"]], p.susan)));
+      }
+
+      if (has("tinsley")) {
+        const hint = { full: "A/Q/E 8–10 级 + 满级武器破势（贡献全队 ~24%~30% 副 C 伤）", mid: "技能 6–7 级过渡练度（副 C 折算系数 72%）", low: "低练未拉满（副 C 仅 45%：放灰队打不过 1 级考狄莱，放侦队带变虫更稳）" }[p.tinsleyTier];
+        rows.push(psycheItem("tinsley", `汀思黎练度 <span class="tag tag-teal">0 拐力纯副 C</span>`, hint, segHtml("tinsleyTier", [["full","满练高配"],["mid","中练过渡"],["low","低练未拉"]], p.tinsleyTier)));
+      }
+
+      if (has("cordelia")) {
+        const hint = p.cordelia >= 5 ? "5 命额外 +15% 火伤，灰队稳居 190.9，更应把考狄莱留在灰队" : "0 命即完全体（群花+红舞鞋+繁盛），卡 1 技极省体力";
+        rows.push(psycheItem("cordelia", `考狄莱命座`, hint, segHtml("cordelia", [[0,"P0–P4"],[5,"P5 (+15%火)"]], p.cordelia)));
+      }
+
+      if (has("gratia")) {
+        rows.push(psycheItem("gratia", `库拉蒂命座`, `0 命即完全体（+60% 队充能 + 8% 加深）；P2 多 6% 易伤、P5 多 20% 攻`, segHtml("gratia", [[0,"P0"],[2,"P2"],[5,"P5"]], p.gratia)));
+      }
+
+      if (has("firtho")) {
+        rows.push(psycheItem("firtho", `法索命座`, `直伤队 0 命即完全体，2 命 +12% 谐暴对侦探仅增 +0.85%`, segHtml("firtho", [[0,"P0"],[2,"P2 (+12%谐暴)"]], p.firtho)));
+      }
+
+      if (has("redrose")) {
+        rows.push(psycheItem("redrose", `红蔷薇命座 <span class="tag tag-copper">1.0 下半前瞻</span>`, `P0 给 +20% L3 + 55% 暴伤；P1 再 +20% 火伤；P2 全队 10% 忽防`, segHtml("redrose", [[0,"P0"],[1,"P1"],[2,"P2 忽防"]], p.redrose)));
+      }
+
+      rows.push(psycheItem("", `配队生存偏好`, `长轴深渊推荐双队必带生存+充能；竞速玩家可放开短轴无奶核爆`, segHtml("allowNoHeal", [["false","稳态双生存（推荐）"],["true","允许短轴无奶核爆"]], String(p.allowNoHeal))));
+
+      document.getElementById("psyche-list").innerHTML = rows.join("");
+      document.querySelectorAll("#psyche-list .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.pkey;
+          let v = btn.dataset.pval;
+          if (k === "allowNoHeal") v = v === "true";
+          else if (k !== "tinsleyTier") v = parseInt(v, 10);
+          state.psyche[k] = v;
+          renderStep2();
+        });
+      });
+      paintAvatars(document.getElementById("step-2"));
+    }
+
+    function renderStep3() {
+      const pairs = solveUserBox();
+      const root = document.getElementById("result-root");
+
+      if (!pairs.length) {
+        root.innerHTML = `
+          <div class="card" style="padding:28px; text-align:center;">
+            <h2 class="serif" style="margin:0 0 8px;">当前勾选的角色不足以组成两支零重复的完整队伍</h2>
+            <p style="color:var(--sp-muted); font-size:13px;">请返回第 1 步至少勾选 6 位辅助/压制（或在「生存偏好」中放宽限制）。</p>
+            <button class="btn btn-primary" onclick="goStep(1)">← 返回第 1 步调整</button>
+          </div>
+        `;
+        return;
+      }
+
+      const best = pairs[0];
+      const alts = pairs.slice(1, 4);
+      const notes = explainWinner(best, pairs);
+      const traps = findMeaningfulTraps(best, pairs);
+      const c = best.c, d = best.d;
+
+      root.innerHTML = `
+        <!-- Top Hero Summary -->
+        <div class="card" style="padding:22px 24px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px;">
+            <div>
+              <span class="tag tag-green">已从你账号的 ${pairs.length} 组零重复组合中锁定第 1 名</span>
+              <h2 class="serif" style="margin:8px 0 4px; font-size:22px;">你的专属全局最优双队解</h2>
+              <div style="font-size:12px; color:var(--sp-muted);">基于你当前的实际持有与命座，由 v1.0.0.41 客户端双通道公式实时穷举求解</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px; color:var(--sp-muted);">双队合计综合指数</div>
+              <div class="num serif" style="font-size:32px; font-weight:800; color:var(--sp-teal); line-height:1.1;">${best.total.toFixed(1)}</div>
+              <div style="font-size:12px; color:var(--sp-muted);" class="num">灰 ${c.tot_idx.toFixed(1)} + 侦 ${d.team_idx.toFixed(1)}</div>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="team-card fire">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-copper">一队 · 燃烧直伤</span>
+                <span class="num" style="font-size:18px; font-weight:800; color:var(--sp-copper);">${c.tot_idx.toFixed(1)} 分</span>
+              </div>
+              <div class="roster-pills">
+                ${c.name.split(" + ").map((n, i) => `<span class="roster-pill ${i===0?"dps":""}">${avatarHtml(parseCharId(n), "sm")}<span>${n}</span></span>`).join("")}
+              </div>
+              <div style="font-size:12px; color:var(--sp-muted);"><b>零冲突毕业配装：</b>${c.gear}</div>
+              <div style="display:flex; gap:10px; font-size:12px; color:var(--sp-muted);" class="num">
+                <span>队充能 <b>+${c.ult.toFixed(1)}%</b></span>·<span>生存 <b>${c.sus}</b></span>${c.sub>0?`·<span>含副C <b>+${c.sub.toFixed(1)}</b></span>`:""}
+              </div>
+            </div>
+
+            <div class="team-card grav">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-indigo">二队 · 重力直伤</span>
+                <span class="num" style="font-size:18px; font-weight:800; color:var(--sp-indigo);">${d.team_idx.toFixed(1)} 分</span>
+              </div>
+              <div class="roster-pills">
+                ${d.name.split(" + ").map((n, i) => `<span class="roster-pill ${i===0?"dps":""}">${avatarHtml(parseCharId(n), "sm")}<span>${n}</span></span>`).join("")}
+              </div>
+              <div style="font-size:12px; color:var(--sp-muted);"><b>零冲突毕业配装：</b>${d.gear}</div>
+              <div style="display:flex; gap:10px; font-size:12px; color:var(--sp-muted);" class="num">
+                <span>侦本体 <b>${d.det_idx.toFixed(1)}</b> + 副C <b>${d.sub.toFixed(1)}</b></span>·<span>充能 <b>+${d.ult.toFixed(1)}%</b></span>·<span><b>${d.sus}</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Why Optimal Reasons -->
+          <div class="card-soft" style="margin-top:16px; padding:14px 16px;">
+            <div style="font-size:13px; font-weight:700; margin-bottom:6px; color:var(--sp-teal);">为什么这套分配对你当前 Box 最优？</div>
+            <ul style="margin:0; padding-left:18px; font-size:13px; color:var(--sp-ink); display:flex; flex-direction:column; gap:5px;">
+              ${notes.map(n => `<li>${n}</li>`).join("") || "<li>该组合在你的现有角色池中实现了攻击、增伤、加深与双暴乘区乘积最大化，且装备完全零冲突。</li>"}
+            </ul>
+          </div>
+
+          <!-- Expandable Step-by-Step Math -->
+          <details style="margin-top:14px;">
+            <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--sp-teal); padding:6px 0;">
+              展开查看这套最优解的逐乘区完整手算步骤 ▾
+            </summary>
+            <div class="math-drawer" style="margin-top:8px;">
+              ${buildPairMathHtml(c, d)}
+            </div>
+          </details>
+
+          <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--sp-border); display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="goStep(2)">← 微调命座看翻转</button>
+              <button class="btn btn-ghost btn-sm" onclick="goStep(1)">重新勾选角色</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="switchView('matrix')">查看完整全 Box 排列总表 →</button>
+          </div>
+        </div>
+
+        <!-- Alternatives & Traps Side-by-Side -->
+        <div class="result-grid" style="margin-top:16px;">
+          <div class="card" style="padding:18px 20px;">
+            <h3 class="section-title serif" style="margin-bottom:10px;">你的 Box 次优备选（Top 2–4）</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${alts.map((a, idx) => `
+                <div class="card-soft" style="padding:11px 13px; font-size:12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span class="tag tag-muted">第 ${idx + 2} 名</span>
+                    <span class="num"><b>${a.total.toFixed(1)}</b> <span style="color:var(--sp-muted);">(${(a.total - best.total).toFixed(1)})</span></span>
+                  </div>
+                  <div class="team-inline" style="margin-top:4px;">
+                    ${avatarStripHtml(extractTeamIds(a.c.name), "xs")}
+                    <span><b>一队：</b>${a.c.name} <span class="num" style="color:var(--sp-muted);">(${a.c.tot_idx.toFixed(1)} · ${a.c.sus})</span></span>
+                  </div>
+                  <div class="team-inline" style="margin-top:4px;">
+                    ${avatarStripHtml(extractTeamIds(a.d.name), "xs")}
+                    <span><b>二队：</b>${a.d.name} <span class="num" style="color:var(--sp-muted);">(${a.d.team_idx.toFixed(1)} · ${a.d.sus})</span></span>
+                  </div>
+                </div>
+              `).join("") || `<div style="font-size:12px;color:var(--sp-muted);">当前角色池仅能组成 1 组满足条件的双队。</div>`}
+            </div>
+          </div>
+
+          <div class="card" style="padding:18px 20px;">
+            <h3 class="section-title serif" style="margin-bottom:10px;">针对你当前 Box 的常见分兵避坑</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${traps.map(t => `
+                <div class="card-soft" style="padding:11px 13px; font-size:12px; border-color:var(--sp-red-soft); background:var(--sp-red-soft);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-weight:700; color:var(--sp-red);">${t.label}</span>
+                    <span class="num" style="font-weight:700; color:var(--sp-red);">${t.loss.toFixed(1)} 分</span>
+                  </div>
+                  <div class="team-inline" style="margin-top:4px;">${avatarStripHtml(extractTeamIds(t.pair.c.name), "xs")}<span>一队：${t.pair.c.name}（${t.pair.c.tot_idx.toFixed(1)}）</span></div>
+                  <div class="team-inline" style="margin-top:4px;">${avatarStripHtml(extractTeamIds(t.pair.d.name), "xs")}<span>二队：${t.pair.d.name}（${t.pair.d.team_idx.toFixed(1)}）</span></div>
+                </div>
+              `).join("") || `<div style="font-size:12px;color:var(--sp-muted);">当前角色池组合紧凑，按上方最优解执行即可避开常见分兵坑。</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+      paintAvatars(root);
+    }
+
+    function buildPairMathHtml(c, d) {
+      return `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+          <div>
+            <div class="team-inline" style="font-weight:700; color:var(--sp-copper); margin-bottom:6px;">
+              ${avatarStripHtml(extractTeamIds(c.name), "xs")}
+              <span>一队：${c.name}（${c.tot_idx.toFixed(1)} 分）</span>
+            </div>
+            <div class="mult-grid num">
+              <div class="mult-cell"><div class="mult-k">攻击 A</div><div class="mult-v">${c.A.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">增伤 D</div><div class="mult-v">${c.D.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">加深 M</div><div class="mult-v">${c.M.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">双暴 C</div><div class="mult-v">${c.C.toFixed(3)}</div></div>
+            </div>
+            <div class="mono" style="color:var(--sp-muted); line-height:1.6;">
+              直伤乘积 = ${c.A.toFixed(2)} × ${c.D.toFixed(2)} × ${c.M.toFixed(2)} × ${c.C.toFixed(3)} × ${c.M_def.toFixed(4)} = <b>${c.raw.toFixed(3)}</b><br/>
+              灰本体指数 = ${c.raw.toFixed(3)} ÷ 7.5183 × 100 = <b>${c.body_idx.toFixed(1)}</b>${c.sub>0?`<br/>+ 副C折算 <b>${c.sub.toFixed(1)}</b> = <b>${c.tot_idx.toFixed(1)}</b>`:""}
+            </div>
+          </div>
+          <div>
+            <div class="team-inline" style="font-weight:700; color:var(--sp-indigo); margin-bottom:6px;">
+              ${avatarStripHtml(extractTeamIds(d.name), "xs")}
+              <span>二队：${d.name}（${d.team_idx.toFixed(1)} 分）</span>
+            </div>
+            <div class="mult-grid num">
+              <div class="mult-cell"><div class="mult-k">攻击 A</div><div class="mult-v">${d.A.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">效 L2</div><div class="mult-v">${d.D2_eff.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">加深 M3</div><div class="mult-v">${d.M3.toFixed(2)}</div></div>
+              <div class="mult-cell"><div class="mult-k">双暴 C</div><div class="mult-v">${d.C.toFixed(3)}</div></div>
+              <div class="mult-cell"><div class="mult-k">抗性</div><div class="mult-v">${d.M_res.toFixed(2)}</div></div>
+            </div>
+            <div class="mono" style="color:var(--sp-muted); line-height:1.6;">
+              直伤(÷B) = ${d.A.toFixed(2)}×${d.M_def.toFixed(4)}×${d.M_res.toFixed(2)}×${d.M3.toFixed(2)}×${d.C.toFixed(3)}×${d.S_mult_l2.toFixed(1)} = <b>${d.direct_raw.toFixed(2)}</b><br/>
+              暗星(÷B) = ${d.n_procs.toFixed(3)}次×4.6816×加权(${d.A_w.toFixed(2)},${d.L2_w.toFixed(2)})×${d.res_crit.toFixed(3)} = <b>${d.dark_star_raw.toFixed(2)}</b><br/>
+              侦本体 = (${d.direct_raw.toFixed(2)} + ${d.dark_star_raw.toFixed(2)}) ÷ 217.83 = <b>${d.det_idx.toFixed(1)}</b> + 副C <b>${d.sub.toFixed(1)}</b> = <b>${d.team_idx.toFixed(1)}</b>
+            </div>
+          </div>
+        </div>
+      `;
+      paintAvatars(root);
+    }
+
+    // =========================================================================
+    // 5. STATIC FULL REFERENCE TABLES (MATRIX + LAB + THEOREMS)
+    // =========================================================================
+    const T_A1 = tinsleySub(54, { u_atk: 0.59, u_l3: 0.08 });
+    const T_A2 = tinsleySub(54, { u_atk: 0.56, u_l3: 0.16 });
+    const T_A4 = tinsleySub(54, { u_atk: 0.49, u_l3: 0.08, u_cd: 0.192, u_res_cr: 0.12 });
+    const T_A5 = tinsleySub(54, { u_atk: 0.49, u_l3: 0.08 });
+    const T_A6 = tinsleySub(54, { u_atk: 0.34, u_l2: 0.15, u_l3: 0.20, u_cd: 0.202, uses_dps_epi: true });
+    const T_C2 = tinsleySub(54, { u_atk: 0.36, u_l3: 0.28, u_cd: 0.752 });
+    const T_X1 = tinsleySub(54, { u_atk: 0.66, u_l2: 0.15, u_l3: 0.20, uses_dps_epi: true });
+
+    const TC_4  = tinsleySub(27, { u_atk: 0.66, u_l2: 0.15, u_l3: 0.20, uses_dps_epi: true });
+    const TC_5  = tinsleySub(27, { u_atk: 0.59, u_l2: 0.15, u_l3: 0.12, u_cd: 0.192, u_res_cr: 0.12, uses_dps_epi: true });
+    const TC_3T = tinsleySub(27, { u_atk: 0.69, u_l2: 0.15, u_l3: 0.12, uses_dps_epi: true });
+    const TC_R6 = tinsleySub(27, { u_atk: 0.56, u_l3: 0.28, u_cd: 0.752 });
+
+    function refDet(code, name, gear, buffs, has_stunner, sub, ult, sus, preview = false) {
+      const r = detCalc({ ...buffs, has_stunner });
+      const det_idx = r.total_raw / SOLO_NOSTUN.total_raw * 100;
+      return { code, name, gear, has_stunner, sub, ult, sus, preview, ...r, det_idx, team_idx: det_idx + sub };
+    }
+    const REF_DET = [
+      refDet("D-A1", "侦 + 汀(变虫) + 梭P5 + 菲P5", "汀:变虫 | 梭:无声雨+银+少年 | 菲:野+侍+神父", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.22, cd_add: 0.192, mate_grav_pts: 1800 }), true, T_A1, 40.5, "盾+奶"),
+      refDet("D-A2", "侦 + 汀(变虫) + 梭P5 + 库P0", "汀:变虫 | 梭:无声雨+银+少年 | 库:野+泥+理发", merge(susanP(5), { atk_add: 0.56, grav_l2: 0.12, l3_add: 0.08 }), true, T_A2, 60.0, "厚盾"),
+      refDet("D-A3", "侦 + 汀(变虫) + 梭P5 + 菲P2", "汀:变虫 | 梭:无声雨+银+少年 | 菲P2:野+侍+神父", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }), true, T_A1, 40.5, "盾+奶"),
+      refDet("D-A4", "侦 + 汀(变虫) + 梭P5 + 法P2", "汀:变虫 | 梭:无声雨+银+少年 | 法:心跳+医+通行", merge(susanP(5), { atk_add: 0.49, grav_l2: 0.12, cd_add: 0.192, res_cr_add: 0.12 }), true, T_A4, 46.6, "纯奶"),
+      refDet("D-A5", "侦 + 汀(变虫) + 梭P5 + 菲P0", "汀:变虫 | 梭:无声雨+银+少年 | 菲P0:野+侍+神父", merge(susanP(5), { atk_add: 0.49, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }), true, T_A5, 40.5, "纯盾(无奶)"),
+      refDet("D-A6", "侦 + 汀(输出) + 梭P5 + 馨P0 [无奶]", "汀:纯输 | 梭:无声雨+比银河+少年 | 馨:午间+银+变虫", merge(susanP(5), { atk_add: 0.34, grav_l2: 0.27, l3_add: 0.12, cd_add: 0.202 }), true, T_A6, 0.0, "无奶⚠️"),
+      refDet("D-A7", "侦 + 咯噔(象牙) + 梭P5 + 菲P5", "咯:象牙R5 | 梭:无声雨+银+少年 | 菲:野+侍+神父", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.22, cd_add: 0.192, mate_grav_pts: 1800 }), true, 30.0, 40.5, "盾+奶"),
+      refDet("D-A8", "侦 + 咯噔(象牙) + 梭P5 + 库P0", "咯:象牙R5 | 梭:无声雨+银+少年 | 库:野+泥+理发", merge(susanP(5), { atk_add: 0.56, grav_l2: 0.12, l3_add: 0.08 }), true, 32.0, 60.0, "厚盾"),
+      refDet("D-A9", "侦 + 咯噔(象牙) + 梭P5 + 菲P2", "咯:象牙R5 | 梭:无声雨+银+少年 | 菲P2:野+侍+神父", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }), true, 30.0, 40.5, "盾+奶"),
+      refDet("D-A10", "侦 + 咯噔(象牙) + 梭P5 + 法P2", "咯:象牙R5 | 梭:无声雨+银+少年 | 法:心跳+医+通行", merge(susanP(5), { atk_add: 0.49, grav_l2: 0.12, cd_add: 0.192, res_cr_add: 0.12 }), true, 30.0, 46.6, "纯奶"),
+      refDet("D-A11", "侦 + 咯噔(象牙) + 梭P5 + 菲P0", "咯:象牙R5 | 梭:无声雨+银+少年 | 菲P0:野+侍+神父", merge(susanP(5), { atk_add: 0.49, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }), true, 29.0, 40.5, "纯盾(无奶)"),
+      refDet("D-B1", "侦 + 梭P5 + 馨P0 + 菲P5", "梭:比银河+少年 | 馨:午间+银+变虫 | 菲:野+侍+神父", merge(susanP(5), { atk_add: 0.69, grav_l2: 0.37, l3_add: 0.12, cd_add: 0.394, mate_grav_pts: 1800 }), false, 15.0, 40.5, "盾+奶"),
+      refDet("D-B2", "侦 + 梭P5 + 馨P0 + 库P0", "梭:比银河+少年 | 馨:午间+银+变虫 | 库:野+泥+理发", merge(susanP(5), { atk_add: 0.66, grav_l2: 0.27, l3_add: 0.20, cd_add: 0.202 }), false, 15.0, 60.0, "厚盾"),
+      refDet("D-B3", "侦 + 梭P5 + 馨P0 + 菲P2", "梭:比银河+少年 | 馨:午间+银+变虫 | 菲P2:野+侍+神父", merge(susanP(5), { atk_add: 0.69, grav_l2: 0.27, l3_add: 0.12, cd_add: 0.394, mate_grav_pts: 1800 }), false, 15.0, 40.5, "盾+奶"),
+      refDet("D-B4", "侦 + 梭P5 + 馨P0 + 法P2 [47s原型]", "梭:比银河+少年 | 馨:午间+银+变虫 | 法:心跳+医+通行", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.27, l3_add: 0.12, cd_add: 0.394, res_cr_add: 0.12 }), false, 15.0, 46.6, "纯奶"),
+      refDet("D-B5", "侦 + 梭P5 + 古P1 + 菲P5 [0金轮椅]", "梭:比银河+少年 | 古:象牙+银+变虫 | 菲:野+侍+神父", merge(susanP(5), { atk_add: 0.71, grav_l2: 0.22, l3_add: 0.08, cd_add: 0.394, res_cd_add: 0.24, mate_grav_pts: 1800 }), false, 12.0, 40.5, "盾+奶"),
+      refDet("D-B6", "侦 + 梭P5 + 古P1 + 法P2 [56s原型]", "梭:比银河+少年 | 古:象牙+银+变虫 | 法:心跳+医+通行", merge(susanP(5), { atk_add: 0.61, grav_l2: 0.12, l3_add: 0.08, cd_add: 0.394, res_cr_add: 0.12, res_cd_add: 0.24 }), false, 12.0, 46.6, "纯奶"),
+      refDet("D-C1", "侦 + 梭P5 + 红P0 + 菲P5 [前瞻]", "梭:银+少年 | 红:象牙+比银河(1500攻) | 菲:侍+神父+野", merge(susanP(5), { atk_add: 0.59, grav_l2: 0.22, l3_add: 0.20, cd_add: 0.944, mate_grav_pts: 1800 }), false, 18.0, 40.5, "盾+奶", true),
+      refDet("D-C2", "侦 + 汀(变虫) + 梭P5 + 红P0 [前瞻无奶]", "汀:变虫 | 梭:银+神父 | 红:象牙+比银河", merge(susanP(5), { atk_add: 0.36, l3_add: 0.20, cd_add: 0.944 }), true, T_C2, 0.0, "无奶⚠️", true),
+      refDet("D-X1", "❌ 侦 + 汀(输出) + 馨P0 + 库P0 [缺梭]", "汀:纯输(撞变虫) | 馨:午间+银+变虫 | 库:泥+理+野", { atk_add: 0.66, grav_l2: 0.15, l3_add: 0.20 }, true, T_X1, 60.0, "厚盾"),
+      refDet("D-X2", "❌ 侦 + 咯噔 + 馨P0 + 库P0 [缺梭]", "咯:象牙 | 馨:午间+银+变虫 | 库:泥+理+野", { atk_add: 0.78, grav_l2: 0.15, l3_add: 0.20 }, true, 32.0, 60.0, "厚盾"),
+    ];
+    const RDT = Object.fromEntries(REF_DET.map(x => [x.code, x]));
+
+    function refCind(code, name, gear, a, d, m, cd, sub, ult, sus, preview = false) {
+      return { code, name, gear, ult, sus, preview, ...cindCalc({ atk_add: a, l2_add: d, l3_add: m, cd_add: cd, sub_dps: sub }) };
+    }
+    const REF_CIND = [
+      refCind("C-1",   "灰 + 考P0 + 馨P0 + 库P0", "考:群花+红舞鞋+繁盛 | 馨:银+变虫+午间 | 库:泥土+理发+野", 0.88, 0.27, 0.20, 0.0, 0, 60.0, "厚盾"),
+      refCind("C-1P",  "灰 + 考P5 + 馨P0 + 库P0", "考P5额外+15%火伤 | 余同上", 0.88, 0.42, 0.20, 0.0, 0, 60.0, "厚盾"),
+      refCind("C-2",   "灰 + 考P0 + 馨P0 + 法(通行)", "法:医者+通行(+19.2%暴伤)+心跳R5", 0.81, 0.27, 0.12, 0.192, 0, 46.6, "纯奶"),
+      refCind("C-2W",  "灰 + 考P0 + 馨P0 + 法(亡者)", "法:医者+亡者(+10%攻+15%充)+心跳R5", 0.91, 0.27, 0.12, 0.0, 0, 61.6, "纯奶"),
+      refCind("C-3",   "灰 + 考P0 + 馨P0 + 菲P2(常规)", "菲:侍从+再见骑士+野家族 (无法吃火系神父)", 0.91, 0.27, 0.12, 0.0, 0, 40.5, "盾+奶"),
+      refCind("C-3P0", "灰 + 考P0 + 馨P0 + 菲P0(常规)", "菲P0本体仅+8%攻", 0.81, 0.27, 0.12, 0.0, 0, 40.5, "纯盾(无奶)"),
+      refCind("C-4",   "灰 + 汀(输出) + 馨P0 + 库P0", "汀纯输(撞变虫, 掉考火拐) + 汀副C", 0.66, 0.15, 0.20, 0.0, TC_4, 60.0, "厚盾"),
+      refCind("C-5",   "灰 + 汀(输出) + 馨P0 + 法(通行)", "汀纯输(撞变虫, 掉考火拐) + 法通行 + 汀副C", 0.59, 0.15, 0.12, 0.192, TC_5, 46.6, "纯奶"),
+      refCind("C-3T",  "灰 + 汀(输出) + 馨P0 + 菲P2(常规)", "汀纯输(撞变虫) + 菲无神父 + 汀副C", 0.69, 0.15, 0.12, 0.0, TC_3T, 40.5, "盾+奶"),
+      refCind("C-6",   "灰 + 考P0 + 古P1 + 法(通行) [让馨]", "古:比银河+变虫+象牙 | 法:医者+通行+心跳", 0.71, 0.12, 0.08, 0.394, 0, 46.6, "纯奶"),
+      refCind("C-7",   "灰 + 考P0 + 古P1 + 库P0 [让馨]", "古:比银河+变虫+象牙 | 库:泥土+理发+野", 0.78, 0.12, 0.16, 0.202, 0, 60.0, "厚盾"),
+      refCind("C-8",   "灰 + 考P0 + 咯噔 + 法(通行) [让馨]", "咯带象牙+12%攻(纯缺大拐)", 0.59, 0.12, 0.0, 0.192, 12.0, 46.6, "纯奶"),
+      refCind("C-R1",  "灰 + 馨P0 + 红P0 + 库P0 [前瞻长轴王]", "馨:银+变虫+午间 | 红:象牙+比银河+火神父 | 库:泥+理+野", 0.78, 0.25, 0.40, 0.944, 0, 60.0, "厚盾", true),
+      refCind("C-R2",  "灰 + 馨P0 + 红P0 + 法(通行) [前瞻]", "红+法双暴伤(高暴伤下稀释至+4.87%)", 0.71, 0.25, 0.32, 1.136, 0, 46.6, "纯奶", true),
+      refCind("C-R3",  "灰 + 考P0 + 馨P0 + 红P0 [前瞻无奶]", "无奶3拐! 0%充能(含考769%处决)", 0.68, 0.37, 0.32, 0.944, 0, 0.0, "无奶⚠️", true),
+      refCind("C-R4",  "灰 + 考P0 + 红P0 + 库P0 [前瞻解放馨]", "红替馨! 满充+盾+考769%满额处决", 0.66, 0.22, 0.28, 0.944, 0, 60.0, "厚盾", true),
+      refCind("C-R5",  "灰 + 考P0 + 红P0 + 法(通行) [双解放]", "红替馨+法替库", 0.59, 0.22, 0.20, 1.136, 0, 46.6, "纯奶", true),
+      refCind("C-R6",  "灰 + 汀(变虫) + 红P0 + 库P0 [前瞻]", "汀独穿变虫0冲突! + 汀副C", 0.56, 0.10, 0.28, 0.944, TC_R6, 60.0, "厚盾", true),
+    ];
+    const RCT = Object.fromEntries(REF_CIND.map(x => [x.code, x]));
+
+    const REF_SUPS = [
+      { nm: "梭闪 P5 (无声雨R5+银+少年)", buffs: merge(susanP(5), { atk_add: 0.12, grav_l2: 0.12 }), note: "重力第一绑定神拐！减10%抗+30%重力+14%技+8%L3" },
+      { nm: "红蔷薇 P2 (象牙R5+比银河, 2000攻) [前瞻]", buffs: { atk_add: 0.12, l3_add: 0.20, cd_add: 0.802, def_ign: 0.10 }, note: "1.0下半通用20%L3+60%暴伤+10%忽防", preview: true },
+      { nm: "梭闪 P3 (无声雨R5+银+神父)", buffs: merge(susanP(3), { atk_add: 0.12, cd_add: 0.192 }), note: "开战全队+14%战技伤" },
+      { nm: "梭闪 P1 (无声雨R5+银+神父)", buffs: merge(susanP(1), { atk_add: 0.12, cd_add: 0.192 }), note: "1命质变！减10%重力抗独占+11.1%独立乘区" },
+      { nm: "红蔷薇 P0 (象牙R5+比银河, 1500攻) [前瞻]", buffs: { atk_add: 0.12, l3_add: 0.20, cd_add: 0.752 }, note: "保守1500攻(+55%暴伤)与EP.06统一口径", preview: true },
+      { nm: "馨西亚二世 P1 (午间梦R1+银+变虫)", buffs: { atk_add: 0.34, grav_l2: 0.30, l3_add: 0.12 }, note: "1命易伤翻倍至30% + 119.5产釜王" },
+      { nm: "馨西亚二世 P0 (午间梦R1+银+变虫)", buffs: { atk_add: 0.34, grav_l2: 0.15, l3_add: 0.12 }, note: "免费0命大拐，双队通常锁死灰姑娘" },
+      { nm: "梭闪 P0 (无声雨R5+银+神父)", buffs: merge(susanP(0), { atk_add: 0.12, cd_add: 0.192 }), note: "0命无减抗仍打平0命馨西亚" },
+      { nm: "菲斯 P5 (野家族R5+银汤匙+神父)", buffs: { atk_add: 0.40, grav_l2: 0.10, cd_add: 0.192, mate_grav_pts: 1800 }, note: "不撞装极限银汤匙版 + 101.5釜闭环" },
+      { nm: "库拉蒂 P2 (野家族R5+泥土+理发)", buffs: { atk_add: 0.32, grav_l2: 0.06, l3_add: 0.08 }, note: "2命多6%易伤 + 全游第一60%充能" },
+      { nm: "菲斯 P5 (野家族R5+侍从+神父)", buffs: { atk_add: 0.35, grav_l2: 0.10, cd_add: 0.192, mate_grav_pts: 1800 }, note: "实战最推标配！5命纯数值反超0命库拉蒂" },
+      { nm: "古科 P1 (象牙R5+比银河+变虫)", buffs: { atk_add: 0.24, l3_add: 0.08, cd_add: 0.202, res_cd_add: 0.24 }, note: "4.5s产112.2釜无限喂侦探双长E" },
+      { nm: "库拉蒂 P0 (野家族R5+泥土+理发)", buffs: { atk_add: 0.32, l3_add: 0.08 }, note: "+60%队充能 + 0-TA超厚盾" },
+      { nm: "菲斯 P2 (野家族R5+侍从+神父)", buffs: { atk_add: 0.35, cd_add: 0.192, mate_grav_pts: 1800 }, note: "平民拐点！P1盾+奶，P2反超满命法索" },
+      { nm: "法索 P2 (心跳R5+医者+通行)", buffs: { atk_add: 0.25, cd_add: 0.192, res_cr_add: 0.12 }, note: "0-TA+46.6%充能，P2谐暴对侦仅+0.85%" },
+      { nm: "菲斯 P0 (野家族R5+侍从+神父)", buffs: { atk_add: 0.25, cd_add: 0.192, mate_grav_pts: 1800 }, note: "0命无奶，纯数值已追平法索P2" },
+      { nm: "法索 P0 (心跳R5+医者+通行)", buffs: { atk_add: 0.25, cd_add: 0.192 }, note: "免费0命完全体，直伤队无需追2命" },
+      { nm: "汀思黎(变虫) / 咯噔(象牙R5)", buffs: { atk_add: 0.12 }, note: "纯装备拐力+4.2%，实战靠满额处决(+14.1%)与高副C" },
+    ].map(x => {
+      const r = detCalc({ ...x.buffs, has_stunner: false });
+      return { ...x, ...r, direct_idx: r.direct_raw / SOLO_NOSTUN.direct_raw * 100, total_idx: r.total_raw / SOLO_NOSTUN.total_raw * 100 };
+    });
+
+    const MATRIX_BOXES = {
+      box1: { label: "Box 1 · 纯 0 金平民", note: "法菲交叉律锁定：法索(通行)去灰、菲斯(神父)去侦，比反向互换白赚 +20.6 分。", rows: [
+        { code:"1A", ck:"C-2", dk:"D-A7", st:"best", why:"🏆 菲P5全局最优！法菲完美吃满各自属性主场" },
+        { code:"1B", ck:"C-6", dk:"D-B1", st:"alt",  why:"🔎 隐藏黑马：不练咯噔、已练古科时把馨给侦探" },
+        { code:"1C", ck:"C-2", dk:"D-A9", st:"good", why:"🏆 菲P2平民最优！仍赢互换反例 +12.6 分" },
+        { code:"1D", ck:"C-2", dk:"D-B5", st:"alt",  why:"💡 0金懒人轮椅：免练咯噔，古科喂奇袭" },
+        { code:"1E", ck:"C-8", dk:"D-B1", st:"bad",  why:"❌ 灰缺大拐暴跌至149.5" },
+        { code:"1F", ck:"C-3", dk:"D-A10", st:"bad", why:"❌ 法菲互换反例：两队同时血亏 -20.6！" },
+      ]},
+      box2: { label: "Box 2 · 有汀无库", note: "压制位机会成本律锁定：考留灰、汀给侦独穿变虫记 0 撞车，比汀给灰净赢 +15.4 分。", rows: [
+        { code:"2A", ck:"C-2", dk:"D-A1", st:"best", why:"🏆 全局第一！考留灰 + 汀给侦0撞车 + 法菲归位" },
+        { code:"2B", ck:"C-2", dk:"D-A3", st:"good", why:"🏆 菲P2最优！大幅领先所有互换组合" },
+        { code:"2D", ck:"C-5", dk:"D-A7", st:"warn", why:"⚠️ 汀给灰反例：灰+26.1 填不满侦-41.6（净亏 -15.4）" },
+        { code:"2C", ck:"C-3", dk:"D-A4", st:"bad",  why:"❌ 法菲互换：两队双输 -18.9" },
+        { code:"2F", ck:"C-3T", dk:"D-A10", st:"bad",why:"❌ 汀+法菲双重错位：血亏 -36.1" },
+        { code:"2E", ck:"C-6", dk:"D-A6", st:"noheal", why:"⚡ 仅限 ≤40s 无奶短轴竞速" },
+      ]},
+      box3: { label: "Box 3 · 有库无汀", note: "高命菲斯走 3A 双盾满充；菲斯 <2 命走 3D（库去侦+法去灰），按比较优势律赢 3F +6.4 分。", rows: [
+        { code:"3A", ck:"C-1", dk:"D-A7", st:"best", why:"🏆 菲P5全局最优！双盾满充，菲P5主场反超库" },
+        { code:"3B", ck:"C-7", dk:"D-B1", st:"alt",  why:"🔎 隐藏黑马：不练咯噔时古科补灰+馨给侦" },
+        { code:"3C", ck:"C-1", dk:"D-A9", st:"good", why:"👍 菲P2双盾标配：两队全盾极安逸" },
+        { code:"3D", ck:"C-2", dk:"D-A8", st:"good", why:"🏆 菲<2命最强解！比较优势律赢 3F +6.4 分+厚盾" },
+        { code:"3E", ck:"C-1", dk:"D-B5", st:"alt",  why:"💡 免练咯噔轮椅平替" },
+        { code:"3F", ck:"C-1", dk:"D-A10", st:"warn",why:"⚠️ 违背比较优势律：不如3D把库法互换" },
+        { code:"3G", ck:"C-2", dk:"D-A11", st:"bad", why:"❌ 放着库拉蒂吃灰不用，白亏 -20.3" },
+      ]},
+      box4: { label: "Box 4 · 1.0 上半顶配", note: "菲 P5 走 4A（480.8）双 T0 零抢人；菲 <2 命走 4B（法去灰+库去侦 = 474.9）稳赢 4D +7.3 分！", rows: [
+        { code:"4A", ck:"C-1", dk:"D-A1", st:"best", why:"🏆 1.0上半绝对满分王！双T0双盾满循环" },
+        { code:"4B", ck:"C-2", dk:"D-A2", st:"good", why:"🏆 菲<2命满分平替！仅差4A -1.2%，稳赢4D +7.3分" },
+        { code:"4C", ck:"C-1", dk:"D-A3", st:"good", why:"👍 菲2命双盾标配" },
+        { code:"4D", ck:"C-1", dk:"D-A4", st:"warn", why:"⚠️ 违背比较优势律：换4B立刻多+7.3分+厚盾" },
+        { code:"4F", ck:"C-4", dk:"D-A7", st:"bad",  why:"❌ 汀给灰反例：总亏 -14.1" },
+        { code:"4G", ck:"C-6", dk:"D-X1", st:"bad",  why:"❌ 不带梭闪反例：侦本体从229崩到180（-42.9）" },
+        { code:"4E", ck:"C-7", dk:"D-A6", st:"noheal", why:"⚡ 侦探侧 ≤40s 无奶核爆特化" },
+      ]},
+      box5: { label: "Box 5 · 1.0 下半红蔷薇（前瞻）", preview: true, note: "红蔷薇锁火律：红永远给灰姑娘（总分领先红给侦 +93.9 分）；无汀玩家可在 5F(纯分) 与 5G(免练咯噔+考处决) 间二选一。", rows: [
+        { code:"5A", ck:"C-R1", dk:"D-A1", st:"best", why:"🏆 全版本第一！灰吃满红馨库 + 侦保留汀菲神轴" },
+        { code:"5B", ck:"C-R2", dk:"D-A2", st:"good", why:"🏆 菲<2命神平替（仅差-1.7%，侦满60%充厚盾）" },
+        { code:"5C", ck:"C-R3", dk:"D-A2", st:"noheal", why:"⚡ 灰≤40s核爆秒杀，顺手让库给侦" },
+        { code:"5E", ck:"C-R4", dk:"D-A6", st:"noheal", why:"⚡ 侦探侧 ≤40s 无奶核爆" },
+        { code:"5D", ck:"C-R6", dk:"D-B1", st:"warn", why:"⚠️ 拆掉侦探汀核净亏 -39.3" },
+        { code:"5F", ck:"C-R1", dk:"D-A7", st:"good", why:"🏆 [无汀纯分王] 已练咯噔的纯乘区最高解" },
+        { code:"5G", ck:"C-R4", dk:"D-B1", st:"alt",  why:"💡 [无汀免练咯噔均衡解] 实战灰靠考多打769%×1.5处决补回+22~28分" },
+        { code:"5H", ck:"C-R5", dk:"D-B2", st:"alt",  why:"无汀+无高命菲斯的免练咯噔变体" },
+        { code:"5J", ck:"C-1",  dk:"D-C2", st:"bad",  why:"❌ 红给侦+无奶硬凑，仍惨败给双盾 5A（-30.3）" },
+        { code:"5I", ck:"C-1",  dk:"D-C1", st:"bad",  why:"❌ 红给侦稳态反例：丢火伤与火神父惨败 -93.9！" },
+      ]}
+    };
+
+    function stTag(st) {
+      const m = { best:["最优","tag-green"], good:["推荐","tag-teal"], alt:["特化","tag-indigo"], noheal:["无奶","tag-amber"], warn:["次优","tag-amber"], bad:["避坑","tag-red"] };
+      const [t, cls] = m[st] || ["参考","tag-muted"];
+      return `<span class="tag ${cls}">${t}</span>`;
+    }
+
+    function renderMatrix() {
+      const keys = Object.keys(MATRIX_BOXES).filter(k => !MATRIX_BOXES[k].preview || state.includePreview);
+      if (!keys.includes(state.matrixBox)) state.matrixBox = "box4";
+
+      document.getElementById("mat-box-tabs").innerHTML = keys.map(k => `
+        <button type="button" class="btn btn-sm ${state.matrixBox === k ? "btn-primary" : "btn-secondary"}" data-mbox="${k}">${MATRIX_BOXES[k].label}</button>
+      `).join("");
+      document.querySelectorAll("#mat-box-tabs button").forEach(b => {
+        b.addEventListener("click", () => { state.matrixBox = b.dataset.mbox; state.matrixSel = MATRIX_BOXES[state.matrixBox].rows[0].code; renderMatrix(); });
+      });
+
+      const box = MATRIX_BOXES[state.matrixBox];
+      document.getElementById("mat-box-note").textContent = box.note;
+
+      const hideNoHeal = document.getElementById("mat-hide-noheal").checked;
+      const sortBy = document.getElementById("mat-sort").value;
+      const all = box.rows.map(r => {
+        const c = RCT[r.ck], d = RDT[r.dk];
+        return { ...r, c, d, total: c.tot_idx + d.team_idx };
+      });
+      const bestSus = Math.max(...all.filter(x => x.st !== "noheal").map(x => x.total));
+      const maxBar = Math.max(...all.map(x => x.total), 560);
+
+      let list = hideNoHeal ? all.filter(x => x.st !== "noheal") : [...all];
+      if (sortBy === "total") list.sort((a, b) => b.total - a.total);
+      else if (sortBy === "cind") list.sort((a, b) => b.c.tot_idx - a.c.tot_idx);
+      else if (sortBy === "det") list.sort((a, b) => b.d.team_idx - a.d.team_idx);
+
+      if (!list.some(x => x.code === state.matrixSel) && list.length) state.matrixSel = list[0].code;
+
+      const tbody = document.getElementById("mat-tbody");
+      tbody.innerHTML = list.map(x => {
+        const diff = x.total - bestSus;
+        const diffStr = Math.abs(diff) < 0.05 ? "+0.0" : (diff > 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1));
+        const dCol = x.st === "noheal" ? "var(--sp-amber)" : (diff >= -0.05 ? "var(--sp-green)" : (diff < -12 ? "var(--sp-red)" : "var(--sp-muted)"));
+        return `
+          <tr class="clickable ${x.code === state.matrixSel ? "active-row" : ""}" data-mcode="${x.code}">
+            <td class="num"><div style="font-weight:700;">${x.code}</div><div style="margin-top:4px;">${stTag(x.st)}</div></td>
+            <td>
+              <div class="team-inline" style="font-weight:600;">
+                ${avatarStripHtml(extractTeamIds(x.c.name), "sm")}
+                <span><span style="color:var(--sp-copper);">一队：</span>${x.c.name}</span>
+              </div>
+              <div class="team-inline" style="font-weight:600; margin-top:5px;">
+                ${avatarStripHtml(extractTeamIds(x.d.name), "sm")}
+                <span><span style="color:var(--sp-indigo);">二队：</span>${x.d.name}</span>
+              </div>
+              <div style="font-size:12px; color:var(--sp-muted); margin-top:5px;">${x.why}</div>
+            </td>
+            <td class="r num"><div style="font-weight:700;">${x.c.tot_idx.toFixed(1)}</div><div style="font-size:12px;color:var(--sp-muted);">${x.c.ult.toFixed(0)}% · ${x.c.sus}</div></td>
+            <td class="r num"><div style="font-weight:700;">${x.d.team_idx.toFixed(1)}</div><div style="font-size:12px;color:var(--sp-muted);">${x.d.ult.toFixed(0)}% · ${x.d.sus}</div></td>
+            <td class="r num"><div style="font-weight:800;font-size:15px;">${x.total.toFixed(1)}</div><div style="font-size:12px;font-weight:600;color:${dCol};">${diffStr}</div></td>
+            <td style="vertical-align:middle;">
+              <div class="stack-bar">
+                <div class="seg-fire" style="width:${(x.c.tot_idx/maxBar*100).toFixed(1)}%"></div>
+                <div class="seg-grav" style="width:${(x.d.det_idx/maxBar*100).toFixed(1)}%"></div>
+                <div class="seg-sub"  style="width:${(x.d.sub/maxBar*100).toFixed(1)}%"></div>
+              </div>
+              <div class="num" style="display:flex;justify-content:space-between;font-size:12px;color:var(--sp-muted);margin-top:4px;">
+                <span>灰 ${x.c.tot_idx.toFixed(1)}</span><span>侦 ${x.d.det_idx.toFixed(1)}+${x.d.sub.toFixed(1)}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("tr").forEach(tr => tr.addEventListener("click", () => { state.matrixSel = tr.dataset.mcode; renderMatrix(); }));
+      const sel = all.find(x => x.code === state.matrixSel) || list[0];
+      if (sel) {
+        document.getElementById("mat-inspector").innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div style="font-weight:700;font-size:15px;" class="serif">方案 ${sel.code} 逐乘区手算拆解（总分 ${sel.total.toFixed(1)}）</div>
+            <div style="font-size:12px;color:var(--sp-muted);">一队配装：${sel.c.gear} ｜ 二队配装：${sel.d.gear}</div>
+          </div>
+          <div class="math-drawer">${buildPairMathHtml(sel.c, sel.d)}</div>
+        `;
+      }
+      paintAvatars(document.getElementById("view-matrix"));
+    }
+
+    function renderLab() {
+      const gauge = parseFloat(document.getElementById("lab-gauge").value);
+      const build = document.getElementById("lab-build").value;
+      const suLv = parseInt(document.getElementById("lab-susan").value, 10);
+      const bp = {
+        mid: { cr0: 0.520, cd0: 1.929, A0: DET_A0_P2, p6_det: false },
+        max: { cr0: 0.602, cd0: 2.092, A0: DET_A0_P6, p6_det: true },
+        low: { cr0: 0.400, cd0: 1.650, A0: DET_A0_P2, p6_det: false }
+      }[build];
+      const baseStun = detCalc({ ...bp, boss_gauge: gauge, has_stunner: true });
+      const baseNo   = detCalc({ ...bp, boss_gauge: gauge, has_stunner: false });
+
+      document.getElementById("lab-base-eq").innerHTML =
+        `单人基准（Boss 重力槽=${gauge}）：有压制满处决 = 直伤 <b>${baseStun.direct_raw.toFixed(2)}</b> + 暗星 <b>${baseStun.dark_star_raw.toFixed(2)}</b>（占比 ${baseStun.ds_share.toFixed(2)}%）= <b>${baseStun.total_raw.toFixed(2)}</b> ｜ 处决净增益 <b>+${((baseStun.total_raw/baseNo.total_raw-1)*100).toFixed(2)}%</b>`;
+
+      document.getElementById("lab-fixed-core").innerHTML =
+        `<span class="team-inline">固定前 3 人：${avatarStripHtml(["detective", "tinsley", "susan"], "xs")} <span>侦 + 汀[纯输] + 梭闪 ｜ 切换下方条件实时重算双通道公式（直伤 + 暗星谐振）</span></span>`;
+
+      const sp = susanP(suLv);
+      const specs = [
+        { cid: "feys",   nm: "🏆 菲斯 P5（侍从+神父+野｜梭:银+少年）", b: merge(sp, { atk_add: 0.47, grav_l2: 0.22, cd_add: 0.192, mate_grav_pts: 1800 }) },
+        { cid: "feys",   nm: "⚡ 菲斯 P5极（银+神父+野｜梭:比银河+少年）", b: merge(sp, { atk_add: 0.40, grav_l2: 0.22, cd_add: 0.394, mate_grav_pts: 1800 }) },
+        { cid: "gratia", nm: "库拉蒂 P0（泥土+理发+野｜梭:银+少年）", b: merge(sp, { atk_add: 0.44, grav_l2: 0.12, l3_add: 0.08 }) },
+        { cid: "feys",   nm: "菲斯 P2（侍从+神父+野｜梭:银+少年）", b: merge(sp, { atk_add: 0.47, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }) },
+        { cid: "feys",   nm: "菲斯 P0（侍从+神父+野｜梭:银+少年）", b: merge(sp, { atk_add: 0.37, grav_l2: 0.12, cd_add: 0.192, mate_grav_pts: 1800 }) },
+        { cid: "firtho", nm: "法索 P2（医者+通行+心跳｜梭:银+少年）", b: merge(sp, { atk_add: 0.37, grav_l2: 0.12, cd_add: 0.192, res_cr_add: 0.12 }), ref: true },
+        { cid: "firtho", nm: "法索 P0（医者+通行+心跳｜梭:银+少年）", b: merge(sp, { atk_add: 0.37, grav_l2: 0.12, cd_add: 0.192 }) },
+      ].map(s => { const r = detCalc({ ...bp, ...s.b, boss_gauge: gauge, has_stunner: true }); return { ...s, ...r, idx: r.total_raw / baseStun.total_raw * 100 }; });
+      const refRaw = specs.find(x => x.ref).total_raw;
+
+      document.getElementById("lab-duel-tbody").innerHTML = specs.map(x => {
+        const vs = (x.total_raw / refRaw - 1) * 100;
+        const col = vs > 0.5 ? "var(--sp-green)" : (vs < -0.1 ? "var(--sp-red)" : "var(--sp-muted)");
+        return `<tr>
+          <td style="font-weight:600;"><div class="team-inline">${avatarHtml(x.cid, "sm")}<span>${x.nm}</span></div></td>
+          <td class="r">${x.A.toFixed(3)}</td><td class="r">${x.D2_eff.toFixed(3)}</td><td class="r">${x.M3.toFixed(2)}</td><td class="r">${x.C.toFixed(4)}</td>
+          <td class="r">${x.direct_raw.toFixed(2)}</td><td class="r">${x.dark_star_raw.toFixed(2)}</td><td class="r" style="font-weight:700;">${x.total_raw.toFixed(2)}</td>
+          <td class="r"><b>${x.idx.toFixed(1)}</b> <span style="color:${col};font-weight:700;">(${vs>=0?"+":""}${vs.toFixed(2)}%)</span></td>
+        </tr>`;
+      }).join("");
+
+      renderLabSingle();
+    }
+
+    function renderLabSingle() {
+      const q = (document.getElementById("lab-search").value || "").trim().toLowerCase();
+      const thead = document.getElementById("lab-single-thead");
+      const tbody = document.getElementById("lab-single-tbody");
+      const s = state.labSort;
+
+      if (state.labSub === "det") {
+        const cols = [["code","编号",""],["name","侦探队阵容与零冲突配装",""],["A","A","r"],["D2_eff","效L2","r"],["M3","M3","r"],["C","双暴C","r"],["det_idx","侦本体","r"],["sub","副C","r"],["team_idx","全队总指","r"],["ult","充能","r"]];
+        thead.innerHTML = `<tr>${cols.map(([k,l,a])=>`<th class="sortable ${a}" data-sk="${k}">${l}${s.key===k?(s.dir<0?" ↓":" ↑"):""}</th>`).join("")}</tr>`;
+        let rows = REF_DET.filter(x => (!x.preview || state.includePreview) && (!q || (x.name+x.gear).toLowerCase().includes(q)));
+        rows.sort((a,b) => typeof a[s.key]==="string" ? a[s.key].localeCompare(b[s.key])*s.dir : (a[s.key]-b[s.key])*s.dir);
+        tbody.innerHTML = rows.map(x => `<tr><td style="font-weight:700;">${x.code}</td><td><div class="team-inline" style="font-weight:600;">${avatarStripHtml(extractTeamIds(x.name), "sm")}<span>${x.name} <span style="color:var(--sp-muted);font-weight:400;">(${x.sus})</span></span></div><div style="font-size:12px;color:var(--sp-muted);margin-top:4px;">${x.gear}</div></td><td class="r">${x.A.toFixed(2)}</td><td class="r">${x.D2_eff.toFixed(2)}</td><td class="r">${x.M3.toFixed(2)}</td><td class="r">${x.C.toFixed(3)}</td><td class="r" style="font-weight:600;">${x.det_idx.toFixed(1)}</td><td class="r" style="color:var(--sp-muted);">+${x.sub.toFixed(1)}</td><td class="r" style="font-weight:800;color:var(--sp-teal);">${x.team_idx.toFixed(1)}</td><td class="r">${x.ult.toFixed(1)}%</td></tr>`).join("");
+      } else if (state.labSub === "cind") {
+        const cols = [["code","编号",""],["name","灰姑娘队阵容与零冲突配装",""],["A","A","r"],["D","D","r"],["M","M","r"],["C","双暴C","r"],["body_idx","灰本体","r"],["sub","副C","r"],["tot_idx","全队总指","r"],["ult","充能","r"]];
+        thead.innerHTML = `<tr>${cols.map(([k,l,a])=>`<th class="sortable ${a}" data-sk="${k}">${l}${s.key===k?(s.dir<0?" ↓":" ↑"):""}</th>`).join("")}</tr>`;
+        let rows = REF_CIND.filter(x => (!x.preview || state.includePreview) && (!q || (x.name+x.gear).toLowerCase().includes(q)));
+        rows.sort((a,b) => typeof a[s.key]==="string" ? a[s.key].localeCompare(b[s.key])*s.dir : (a[s.key]-b[s.key])*s.dir);
+        tbody.innerHTML = rows.map(x => `<tr><td style="font-weight:700;">${x.code}</td><td><div class="team-inline" style="font-weight:600;">${avatarStripHtml(extractTeamIds(x.name), "sm")}<span>${x.name} <span style="color:var(--sp-muted);font-weight:400;">(${x.sus})</span></span></div><div style="font-size:12px;color:var(--sp-muted);margin-top:4px;">${x.gear}</div></td><td class="r">${x.A.toFixed(2)}</td><td class="r">${x.D.toFixed(2)}</td><td class="r">${x.M.toFixed(2)}</td><td class="r">${x.C.toFixed(3)}</td><td class="r" style="font-weight:600;">${x.body_idx.toFixed(1)}</td><td class="r" style="color:var(--sp-muted);">+${x.sub.toFixed(1)}</td><td class="r" style="font-weight:800;color:var(--sp-copper);">${x.tot_idx.toFixed(1)}</td><td class="r">${x.ult.toFixed(1)}%</td></tr>`).join("");
+      } else {
+        const cols = [["nm","单辅助与关键命座（单人侦探=100）",""],["A","A","r"],["D2_eff","效L2","r"],["M3","M3","r"],["C","双暴C","r"],["direct_idx","直伤","r"],["total_idx","综合总伤","r"]];
+        thead.innerHTML = `<tr>${cols.map(([k,l,a])=>`<th class="sortable ${a}" data-sk="${k}">${l}${s.key===k?(s.dir<0?" ↓":" ↑"):""}</th>`).join("")}</tr>`;
+        let rows = REF_SUPS.filter(x => (!x.preview || state.includePreview) && (!q || (x.nm+x.note).toLowerCase().includes(q)));
+        rows.sort((a,b) => typeof a[s.key]==="string" ? a[s.key].localeCompare(b[s.key])*s.dir : (a[s.key]-b[s.key])*s.dir);
+        tbody.innerHTML = rows.map(x => {
+          const ids = x.nm.split(" / ").map(parseCharId).filter(Boolean);
+          return `<tr><td><div class="team-inline" style="font-weight:600;">${avatarStripHtml(ids, "sm")}<span>${x.nm}</span></div><div style="font-size:12px;color:var(--sp-muted);margin-top:3px;">${x.note}</div></td><td class="r">${x.A.toFixed(2)}</td><td class="r">${x.D2_eff.toFixed(2)}</td><td class="r">${x.M3.toFixed(2)}</td><td class="r">${x.C.toFixed(3)}</td><td class="r">${x.direct_idx.toFixed(1)}</td><td class="r" style="font-weight:800;color:var(--sp-green);">${x.total_idx.toFixed(1)} (+${(x.total_idx-100).toFixed(1)}%)</td></tr>`;
+        }).join("");
+      }
+
+      thead.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          const k = th.dataset.sk;
+          state.labSort = { key: k, dir: state.labSort.key === k ? -state.labSort.dir : -1 };
+          renderLabSingle();
+        });
+      });
+      paintAvatars(document.getElementById("view-lab"));
+    }
+
+    function renderTheorems() {
+      const list = [
+        { tag:"定理 1 · 属性主场交叉律", gain:"+19.0 ~ +20.6 分", title:"无库拉蒂时：永远「法索去灰、菲斯去侦」",
+          chars:["cinderella","firtho","detective","feys"],
+          good:"正确交叉：475.9 / 434.4", goodSub:"灰法(通行) 175.2 + 侦菲P5(神父) 300.8 / 259.2",
+          bad:"错误互换：457.0 / 413.8", badSub:"灰菲(丢神父) 169.4 + 侦法 287.6 / 244.4",
+          eq:"净胜 = 灰队(+5.8) + 侦队(+13.2 ~ +14.8) = +19.0 ~ +20.6 分" },
+        { tag:"定理 2 · 经济学比较优势律", gain:"+7.3 分 + 侦拿厚盾", title:"菲斯 <2 命且有库+法：应「库去侦、法去灰」",
+          chars:["cinderella","firtho","detective","gratia"],
+          good:"比较优势最优(4B)：474.9", goodSub:"灰[考馨法] 175.2 + 侦[汀梭库] 299.8",
+          bad:"直觉锁库给灰(4D)：467.6", badSub:"灰[考馨库] 180.0 + 侦[汀梭法] 287.6",
+          eq:"灰100%满暴换法只亏 -4.8；侦52%暴换库净赚 +12.2 → 净差 +7.3 分" },
+        { tag:"定理 3 · 压制位机会成本律", gain:"+14.1 ~ +15.4 分", title:"有汀思黎时：永远「考狄莱留灰、汀思黎给侦」",
+          chars:["cinderella","cordelia","detective","tinsley"],
+          good:"汀给侦探(4A/2A)：480.8 / 475.9", goodSub:"灰留考 + 侦汀独穿变虫记 0 掉伤",
+          bad:"汀给灰姑娘(4F/2D)：466.7 / 460.5", badSub:"灰丢考(-19.5)且撞变虫 + 侦掉回咯噔",
+          eq:"汀进灰净增 +27.5 < 汀进侦净增 +41.6 → 净差 +14.1 分" },
+        ...(state.includePreview ? [{
+          tag:"定理 4 · 红蔷薇锁火律（1.0下半前瞻）", gain:"+93.9 分", title:"抽到 0 命红蔷薇：100% 锁死灰姑娘队",
+          chars:["cinderella","redrose","cynthia","gratia"],
+          good:"红锁灰队(5A)：566.8", goodSub:"灰[馨红库] 266.0 + 侦[汀梭菲] 300.8",
+          bad:"红给侦探(5I)：472.9", badSub:"灰[考馨库] 180.0 + 侦[梭红菲] 292.9",
+          eq:"只有燃烧灰能全吃红被动火伤 + 火神父 + 满暴放大（单队 +86.0 分）"
+        }] : [{
+          tag:"定理 4 · 1.0 上半核心绑定律", gain:"+42.9 分（不拆梭闪）", title:"侦探队第一绑定真神是 4★ 梭闪，绝不能为凑双 5★ 拆掉",
+          chars:["detective","susan","tinsley","feys"],
+          good:"带梭闪 P5(4A)：480.8", goodSub:"梭闪 1 命减 10% 重力抗独占 +11.1% 独立乘区，5 命总拐 +59.1%",
+          bad:"拆梭闪硬凑馨+库(4G)：437.8", badSub:"侦探本体直接从 229.2 暴跌至 180.1（-21.4%），还抢光灰姑娘 5★ 辅助",
+          eq:"（如需查看 1.0 下半前瞻角色相关分兵定理，可点击右上角开启「1.0下半前瞻」）"
+        }])
+      ];
+      document.getElementById("theorems-cards").innerHTML = list.map(t => `
+        <div class="card" style="padding:18px 20px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="tag tag-teal">${t.tag}</span>
+            <span class="tag tag-green num">${t.gain}</span>
+          </div>
+          <div class="team-inline">
+            ${avatarStripHtml(t.chars, "sm")}
+            <h3 class="serif" style="margin:0;font-size:15px;">${t.title}</h3>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+            <div class="card-soft" style="padding:10px;border-color:var(--sp-green);">
+              <div style="font-weight:700;color:var(--sp-green);" class="num">${t.good}</div>
+              <div style="color:var(--sp-muted);margin-top:3px;">${t.goodSub}</div>
+            </div>
+            <div class="card-soft" style="padding:10px;">
+              <div style="font-weight:700;color:var(--sp-muted);" class="num">${t.bad}</div>
+              <div style="color:var(--sp-muted);margin-top:3px;">${t.badSub}</div>
+            </div>
+          </div>
+          <div class="math-drawer mono">${t.eq}</div>
+        </div>
+      `).join("");
+
+      const thFeys = document.getElementById("th-feys-av");
+      const thFirtho = document.getElementById("th-firtho-av");
+      if (thFeys) thFeys.innerHTML = `${avatarHtml("feys", "xs")}<span>菲斯（重力盾奶）</span>`;
+      if (thFirtho) thFirtho.innerHTML = `${avatarHtml("firtho", "xs")}<span>法索（辐射纯奶）</span>`;
+      document.querySelectorAll("#growth-guide-list [data-badges]").forEach(el => {
+        const ids = el.dataset.badges.split(",").filter(Boolean);
+        el.innerHTML = ids.map(id => miniBadgeHtml(id)).join("");
+      });
+      paintAvatars(document.getElementById("view-theorems"));
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & EVENT WIRING
+    // =========================================================================
+    function switchView(v) {
+      state.view = v;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+      ["wizard", "matrix", "lab", "theorems"].forEach(id => {
+        document.getElementById("view-" + id).classList.toggle("hidden", id !== v);
+      });
+      if (v === "matrix") renderMatrix();
+      if (v === "lab") renderLab();
+      if (v === "theorems") renderTheorems();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goStep(n) {
+      state.step = n;
+      if (state.view !== "wizard") switchView("wizard");
+      const rail = document.getElementById("stepper-rail");
+      rail.classList.toggle("hidden", n === 0);
+      [0, 1, 2, 3].forEach(i => document.getElementById("step-" + i).classList.toggle("hidden", i !== n));
+      document.querySelectorAll(".step-chip").forEach(ch => {
+        const s = parseInt(ch.dataset.step, 10);
+        ch.classList.toggle("active", s === n);
+        ch.classList.toggle("done", s < n);
+      });
+      if (n === 1) renderStep1();
+      if (n === 2) renderStep2();
+      if (n === 3) renderStep3();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncPreviewToggle(val) {
+      state.includePreview = val;
+      document.getElementById("global-redrose-toggle").checked = val;
+      document.getElementById("prelude-redrose-toggle").checked = val;
+      if (val) state.owned.add("redrose"); else state.owned.delete("redrose");
+      if (state.view === "wizard") {
+        if (state.step === 1) renderStep1();
+        if (state.step === 2) renderStep2();
+        if (state.step === 3) renderStep3();
+      } else if (state.view === "matrix") renderMatrix();
+      else if (state.view === "lab") renderLabSingle();
+      else if (state.view === "theorems") renderTheorems();
+    }
+
+    // Bind events
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+    document.getElementById("btn-home").addEventListener("click", () => goStep(0));
+    document.getElementById("btn-start-wizard").addEventListener("click", () => goStep(1));
+    document.getElementById("btn-jump-matrix").addEventListener("click", () => switchView("matrix"));
+    document.getElementById("btn-back-0").addEventListener("click", () => goStep(0));
+    document.getElementById("btn-back-1").addEventListener("click", () => goStep(1));
+    document.getElementById("btn-to-step2").addEventListener("click", () => {
+      const cnt = [...state.owned].filter(id => id !== "redrose" || state.includePreview).length;
+      if (cnt >= 6) goStep(2);
+    });
+    document.getElementById("btn-solve").addEventListener("click", () => goStep(3));
+
+    document.querySelectorAll(".step-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        const s = parseInt(ch.dataset.step, 10);
+        if (s <= state.step || s === 1) goStep(s);
+        else if (s === 2 && [...state.owned].filter(id => id !== "redrose" || state.includePreview).length >= 6) goStep(2);
+        else if (s === 3 && [...state.owned].filter(id => id !== "redrose" || state.includePreview).length >= 6) goStep(3);
+      });
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const base = ["cynthia", "susan", "cordelia", "feys", "firtho", "kaboom", "gucia"];
+        const p = b.dataset.preset;
+        state.owned = new Set(base);
+        if (p === "tinsley") state.owned.add("tinsley");
+        if (p === "gratia") state.owned.add("gratia");
+        if (p === "full") { state.owned.add("tinsley"); state.owned.add("gratia"); }
+        if (state.includePreview) state.owned.add("redrose");
+        renderStep1();
+      });
+    });
+
+    document.getElementById("global-redrose-toggle").addEventListener("change", e => syncPreviewToggle(e.target.checked));
+    document.getElementById("prelude-redrose-toggle").addEventListener("change", e => syncPreviewToggle(e.target.checked));
+
+    document.getElementById("mat-hide-noheal").addEventListener("change", renderMatrix);
+    document.getElementById("mat-sort").addEventListener("change", renderMatrix);
+    ["lab-gauge", "lab-build", "lab-susan"].forEach(id => document.getElementById(id).addEventListener("change", renderLab));
+    document.getElementById("lab-search").addEventListener("input", renderLabSingle);
+    document.querySelectorAll("#lab-subtabs button").forEach(b => {
+      b.addEventListener("click", () => {
+        state.labSub = b.dataset.sub;
+        state.labSort = { key: state.labSub === "det" ? "team_idx" : (state.labSub === "cind" ? "tot_idx" : "total_idx"), dir: -1 };
+        document.querySelectorAll("#lab-subtabs button").forEach(x => {
+          x.classList.toggle("btn-primary", x === b);
+          x.classList.toggle("btn-secondary", x !== b);
+        });
+        renderLabSingle();
+      });
+    });
+
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const html = document.documentElement;
+      const dark = html.getAttribute("data-theme") === "dark";
+      html.setAttribute("data-theme", dark ? "light" : "dark");
+      document.getElementById("theme-icon").textContent = dark ? "☾" : "☀";
+      document.getElementById("theme-text").textContent = dark ? "深色" : "暖白";
+    });
+
+    // Boot
+    preloadAvatars();
+    renderPreludeDuo();
+    renderStep1();
+  </script>
+</body>
+</html>
