@@ -1,6 +1,10 @@
+> **[精算台新网址](https://silverpalace-lab.github.io/calc/) · [新项目仓库](https://github.com/silverpalace-lab/calc)**
+>
+> 后续更新在新项目发布。旧网址会在新站可用时自动跳转。如果新站暂时无法访问，仍可使用这里保留的 v2.2。
+
 # 白银之城 · 精算台 v2.2
 
-[GitHub Pages 在线版](https://dengtian-xiao.github.io/silver-palace-calc/) · [本地入口](index.html)
+[兼容入口](https://dengtian-xiao.github.io/silver-palace-calc/) · [本地入口](index.html)
 
 面向《白银之城》`v1.0.0.41` 的玩家自制配队工具。从灰姑娘、主角侦探、阿芙中任选两位主 C，在已有队伍模板中选择不重复的队友。下载仓库后可直接用浏览器打开 `index.html`，保留同级 `assets/` 目录即可离线使用。
 

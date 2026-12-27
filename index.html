@@ -4,6 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="《白银之城》v1.0.0.41 后法索时代：三主C（灰姑娘 / 主角侦探 / 阿芙）任选双队，实时查看队友分配、换人分差和配装参考" />
+  <!-- Keep this release usable if the new project site is unreachable. -->
+  <link rel="canonical" href="https://silverpalace-lab.github.io/calc/" />
+  <meta name="referrer" content="no-referrer" />
+  <script id="project-address">
+    (() => {
+      if (location.hostname !== "dengtian-xiao.github.io" ||
+          !/^\/silver-palace-calc(?:\/(?:index\.html)?)?$/.test(location.pathname)) return;
+      const target = new URL("https://silverpalace-lab.github.io/calc/");
+      target.search = location.search;
+      target.hash = location.hash;
+      const request = new AbortController();
+      const stay = () => request.abort();
+      // Never interrupt somebody who already started using this copy.
+      const events = ["pointerdown", "keydown", "touchstart", "wheel", "pagehide"];
+      for (const event of events) window.addEventListener(event, stay, {passive:true});
+      const timer = setTimeout(stay, 4000);
+      fetch(target.href, {method:"HEAD", credentials:"omit", signal:request.signal})
+        .then(response => {
+          if (response.ok && !request.signal.aborted && !response.redirected) location.replace(target.href);
+        })
+        .catch(() => {}) // Leave the local calculator in place on network failure.
+        .finally(() => {
+          clearTimeout(timer);
+          for (const event of events) window.removeEventListener(event, stay);
+        });
+    })();
+  </script>
   <title>白银之城 · 精算台 v2.2｜双队编成与换人对比</title>
   <style>
     /* =========================================================================
@@ -792,7 +819,7 @@
           <input type="checkbox" id="global-redrose-toggle" role="switch"/><span>红蔷薇前瞻</span>
         </label>
         <button class="top-icon" id="btn-theme" type="button" title="切换深色模式" aria-label="切换深色模式" data-symbol="moon"></button>
-        <a class="top-icon github" href="https://github.com/DengTian-Xiao/silver-palace-calc" title="GitHub 开源仓库" aria-label="GitHub 开源仓库" target="_blank" rel="noopener noreferrer" data-symbol="github"></a>
+        <a class="top-icon github" href="https://github.com/silverpalace-lab/calc" title="GitHub 开源仓库" aria-label="GitHub 开源仓库" target="_blank" rel="noopener noreferrer" data-symbol="github"></a>
       </div>
     </div>
   </header>
